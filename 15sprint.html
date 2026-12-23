@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>15m スプリント計測 | octagon analyze_race</title>
+<link rel="stylesheet" href="common.css">
+<style>
+*{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input,textarea,select{-webkit-user-select:auto;user-select:auto}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+.wrap{padding:8px 8px 0;display:flex;flex-direction:column;gap:8px;max-width:100vw;overflow-x:hidden}
+.r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.file-btn{background:#0284c7;color:#fff;padding:8px 12px;border-radius:6px;font-weight:700;font-size:14px;border:1px solid rgba(255,255,255,0.3);border-bottom:3px solid #0369a1;cursor:pointer;display:inline-flex;align-items:center}
+.file-btn.selected{background:#0369a1;border-color:#38bdf8}
+.stg{display:contents}
+video{width:100%;max-height:38vh;background:#000;border-radius:4px}
+.pd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pd .btn-3d{width:100%;padding:4px 2px;border-color:rgba(255,255,255,0.28);border-bottom-color:rgba(0,0,0,0.8)}
+.pd .btn-3d small{color:#e2e8f0;margin-top:2px}
+.sp2{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.sp2 .btn-3d{font-size:12px}
+@media (orientation:landscape){
+  .stg{display:grid;grid-template-columns:136px 1fr 136px;grid-template-rows:repeat(4,1fr);gap:6px;height:62vh;min-height:210px}
+  video{grid-column:2;grid-row:1/5;height:100%;max-height:none}
+  .pd{display:contents}
+  .pd>*{height:100%;min-height:0;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .sp2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:0}
+  .sp2 .btn-3d{height:100%;min-height:0}
+  #be{grid-column:1;grid-row:1}#bb{grid-column:1;grid-row:2}#bm12{grid-column:1;grid-row:3}#bg{grid-column:1;grid-row:4}
+  #bs{grid-column:3;grid-row:1}#slw{grid-column:3;grid-row:2}#sp_t{grid-column:3;grid-row:3}
+  #bh{grid-column:3;grid-row:4;width:calc(50% - 2px);justify-self:start}
+  #bk2{grid-column:3;grid-row:4;width:calc(50% - 2px);justify-self:end}
+}
+.tw{overflow-x:auto;width:100%;-webkit-overflow-scrolling:touch;background:#18181b;border-radius:4px;padding:2px}
+table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+td,th{border-bottom:1px solid #333;padding:6px 8px;text-align:left}
+td:nth-child(6),th:nth-child(6){border-right:2px solid #0284c7;padding-right:10px}
+td:nth-child(7),th:nth-child(7){padding-left:10px}
+td input{width:62px;padding:4px 5px;font-size:16px;text-align:right;background:#111;border:1px solid #555;color:#38bdf8;border-radius:4px}
+td input.active-cell{border-color:#38bdf8;background:#0c4a6e;box-shadow:0 0 0 2px rgba(56,189,248,0.5);color:#fff}
+.unit{font-size:11px;color:#94a3b8;margin-left:3px}
+.del{background:#7f1d1d;color:#fff;padding:4px 7px;margin-right:5px;font-size:12px;border:0;border-radius:4px;cursor:pointer}
+.tbl-note{font-size:11px;color:#94a3b8;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.sel-badge{color:#38bdf8;font-weight:700}
+.box{border-left:4px solid #38bdf8;font-size:13px;line-height:1.65;white-space:pre-line}
+.ov-bg{position:fixed;inset:0;background:rgba(10,10,10,0.85);display:none;align-items:center;justify-content:center;padding:16px;z-index:120}
+.sum-mdl{background:#18181b;border:1px solid #38bdf8;padding:16px;border-radius:8px;width:100%;max-width:460px;max-height:85vh;display:flex;flex-direction:column;gap:10px}
+.sum-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #333;padding-bottom:8px}
+.sum-title{font-size:15px;font-weight:700;color:#38bdf8}
+.sum-body{background:#111;border:1px solid #333;border-radius:6px;padding:10px;font-size:13px;line-height:1.65;white-space:pre-line;overflow-y:auto;flex:1;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div id="octCommonHeader"></div>
+<div class="wrap">
+  <div class="r">
+    <label class="file-btn" id="fbtn"><span id="flbl">① 動画を選ぶ</span><input type="file" id="vi" style="display:none"></label>
+    <select id="ln"><option value="">レーン</option><option value="1L">1L</option><option value="2L">2L</option><option value="3L">3L</option><option value="4L">4L</option><option value="5L">5L</option><option value="6L">6L</option><option value="7L">7L</option><option value="8L">8L</option></select>
+    <select id="st"><option value="Fr">Fr</option><option value="Ba">Ba</option><option value="Fly">Fly</option><option value="Br">Br</option></select>
+    <span style="font-size:13px">目標(秒):</span><input type="number" step="0.01" id="tgS" placeholder="6.85" style="width:72px">
+  </div>
+  <div class="stg">
+    <video id="v" controls playsinline webkit-playsinline muted></video>
+    <div class="pd">
+      <button type="button" class="btn-3d" style="background:#0284c7" id="be">入水時<small>(指先)</small></button>
+      <button type="button" class="btn-3d" style="background:#0369a1" id="bs">スタート<small>(光/音)</small></button>
+      <div class="sp2" id="sp_t">
+        <button type="button" class="btn-3d" style="background:#374151" id="bk">-0.05秒</button>
+        <button type="button" class="btn-3d" style="background:#374151" id="fw">+0.05秒</button>
+      </div>
+      <button type="button" class="btn-3d" style="background:#0d9488" id="bb">浮上時<small>(頭)</small></button>
+      <button type="button" class="btn-3d" style="background:#047857" id="bh">+0.5周</button>
+      <button type="button" class="btn-3d" style="background:#4b5563" id="slw">1.0x</button>
+      <button type="button" class="btn-3d" style="background:#6d28d9" id="bm12">12.5m通<small>(頭)</small></button>
+      <button type="button" class="btn-3d" style="background:#15803d" id="bk2">プル周数<small>(テンポ)</small></button>
+      <button type="button" class="btn-3d" style="background:#b91c1c" id="bg">15m到達<small>(頭)</small></button>
+    </div>
+  </div>
+  <div class="tw">
+    <table><thead><tr><th>区間</th><th>入水</th><th>浮上</th><th>浮上距離</th><th>12.5m</th><th>15m到達</th><th>水中速度</th><th>12.5-15m</th><th>周数</th><th>SR</th><th>SL</th><th>平均速度</th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+  <div class="tbl-note"><span>※枠タップで青枠選択 ➔ 上ボタン再押しで上書き修正可</span><span class="sel-badge" id="selInfo"></span></div>
+  <div class="box" id="rep">計測待機中</div>
+</div>
+<div id="sumOv" class="ov-bg" onclick="if(event.target===this)closeSum()">
+  <div class="sum-mdl">
+    <div class="sum-head"><div class="sum-title">データと気づきのまとめ</div><button type="button" class="btn-guide-close" onclick="closeSum()">×</button></div>
+    <div class="sum-body" id="sumText"></div>
+    <button type="button" class="btn-3d is-primary" style="width:100%" onclick="closeSum()">閉じる</button>
+  </div>
+</div>
+<div id="octCommonFooter"></div>
+<script src="common.js"></script>
+<script>
+const $=id=>document.getElementById(id),v=$('v');
+let C={s:null,ent:null,b:null,dm:null,m12:null,e:null,cyc:0},fin=false,selCell=null,spdIdx=0,curUrl='';
+const spds=[1.0,0.5,0.25],spdNames=['1.0x','0.5x','0.25x'];
+const keyNames={lt:'15m到達',ent:'入水',b:'浮上',dm:'浮上距離',m12:'12.5m',cyc:'周数'};
+
+function clearSel(){selCell=null;$('selInfo').textContent='';document.querySelectorAll('td input').forEach(e=>e.classList.remove('active-cell'));}
+document.addEventListener('pointerdown',e=>{if(selCell&&!e.target.closest('td input,.pd'))clearSel();});
+window.focusCell=(k,el)=>{selCell=k;document.querySelectorAll('td input').forEach(i=>i.classList.remove('active-cell'));el.classList.add('active-cell');$('selInfo').textContent=`選択中: [${keyNames[k]}]（上ボタン再押しで上書き可）`;};
+window.closeSum=()=>{$('sumOv').style.display='none';};
+function resetAll(){C={s:null,ent:null,b:null,dm:null,m12:null,e:null,cyc:0};fin=false;$('tgS').value='';clearSel();up();}
+window.clrRow=resetAll;
+
+window.ed=(k,val)=>{
+  let n=val===''?null:parseFloat(val);
+  if(n!=null&&Number.isNaN(n))n=null;
+  if(k==='lt'){if(n==null){C.e=null;fin=false;}else{if(C.s==null)C.s=0;C.e=C.s+n;if(n>0)fin=true;}}
+  else if(k==='cyc'){if(n==null)C.cyc=0;else{if(C.s==null)C.s=0;C.cyc=n;}}
+  else{if(C.s==null)C.s=0;C[k]=n;}
+  clearSel();up();
+};
+
+function applySel(k){
+  if(selCell!==k)return false;
+  let t=Math.max(0,v.currentTime-(C.s??0));
+  if(k==='lt'){if(C.s==null)C.s=0;C.e=C.s+t;fin=true;}
+  else if(k==='cyc'){C.cyc=(C.cyc||0)+1;up();document.querySelector('input[data-k="cyc"]')?.classList.add('active-cell');return true;}
+  else{if(C.s==null)C.s=0;C[k]=t;}
+  clearSel();up();return true;
+}
+
+$('vi').onchange=e=>{let f=e.target.files.item(0);if(!f)return;if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(f);v.src=curUrl;v.playbackRate=spds.at(spdIdx);$('flbl').textContent='① 動画変更';$('fbtn').classList.add('selected');resetAll();};
+$('slw').onclick=()=>{spdIdx=(spdIdx+1)%3;v.playbackRate=spds.at(spdIdx);$('slw').textContent=spdNames.at(spdIdx);$('slw').style.background=spdIdx?'#0284c7':'#4b5563';};
+$('bk').onclick=()=>{v.pause();v.currentTime=Math.max(0,v.currentTime-0.05);};
+$('fw').onclick=()=>{v.pause();v.currentTime+=0.05;};
+$('ln').onchange=up;$('st').onchange=up;$('tgS').onchange=up;
+
+$('bs').onclick=()=>{clearSel();C.s=v.currentTime;up();};
+$('be').onclick=()=>{if(!applySel('ent')){if(C.s==null)C.s=v.currentTime;C.ent=Math.max(0,v.currentTime-C.s);up();}};
+$('bb').onclick=()=>{if(!applySel('b')){if(C.s==null)C.s=v.currentTime;C.b=Math.max(0,v.currentTime-C.s);up();}};
+$('bm12').onclick=()=>{if(!applySel('m12')){if(C.s==null)C.s=v.currentTime;C.m12=Math.max(0,v.currentTime-C.s);up();}};
+$('bk2').onclick=()=>{if(!applySel('cyc')){if(C.s==null)C.s=v.currentTime;C.cyc=(C.cyc||0)+1;up();}};
+$('bh').onclick=()=>{if(selCell==='cyc'){C.cyc=(C.cyc||0)+0.5;clearSel();up();return;}if(C.s==null)C.s=v.currentTime;C.cyc=(C.cyc||0)+0.5;up();};
+$('bg').onclick=()=>{if(!applySel('lt')){if(fin)return;if(C.s==null)C.s=v.currentTime;C.e=v.currentTime;fin=true;up();}};
+
+function buildData(){
+  let sn=$('st').value,ln=$('ln').value,tg=parseFloat($('tgS').value)||0;
+  let lt=(C.e!=null&&C.s!=null&&(C.e-C.s)>0.1)?(C.e-C.s):null,entS=C.ent,bS=C.b,m12S=C.m12;
+  if(C.dm===12.5){if(m12S!=null)bS=C.b=m12S;else if(bS!=null)m12S=C.m12=bS;}
+  else if(C.dm===15){if(lt!=null)bS=C.b=lt;else if(bS!=null){lt=bS;if(C.s==null)C.s=0;C.e=C.s+bS;}}
+
+  let over15=C.dm!=null&&C.dm>15,cyc=C.cyc||0;
+  let eLt=lt!=null&&(lt<=0||lt>30),eEnt=entS!=null&&(entS<0||(lt!=null&&entS>lt));
+  let eB=bS!=null&&(bS<0||(entS!=null&&bS<entS)||(!over15&&lt!=null&&bS>lt)||(!over15&&m12S!=null&&bS>m12S));
+  let eDm=C.dm!=null&&(C.dm<0||(sn!=='Br'&&over15)),eM12=m12S!=null&&(m12S<=0||(lt!=null&&m12S>=lt)),eCyc=cyc<0;
+  let hasErr=Boolean(eLt||eEnt||eB||eDm||eM12||eCyc);
+
+  let wSpd=(C.dm>0&&bS>0)?C.dm/bS:null,seg25=(lt!=null&&m12S!=null&&(lt-m12S)>0)?lt-m12S:null;
+  let swimT=(!over15&&lt!=null&&bS!=null&&lt>bS)?lt-bS:(!over15?lt:null);
+  let sr=(cyc>0&&swimT!=null&&swimT>0.3)?(cyc/swimT)*60:null,sp=lt>0?15/lt:null;
+  let swDist=(C.dm!=null&&(15-C.dm)>0)?15-C.dm:null;
+  let swSpd=(!over15&&lt!=null&&bS!=null&&swDist!=null&&(lt-bS)>0.1)?swDist/(lt-bS):null;
+  let avgSpd=swSpd??sp,sl=(swDist!=null&&cyc>0)?swDist/cyc:((!over15&&sp!=null&&cyc>0)?15/cyc:null);
+
+  let fullText='',headText=`【15m ${sn} 解析】`,hintText='テンポ・リズムともいい感じ',csvRow='';
+  if(lt!=null&&lt>0){
+    let tgTxt=tg>0?`（目標差 ${(lt-tg)>=0?'+':''}${(lt-tg).toFixed(2)}s）`:'';
+    let lines=[`${headText}${lt.toFixed(2)}s${tgTxt}`,`■ 0-15(${sn})${ln?`(${ln})`:''}：${lt.toFixed(2)}s（${sp.toFixed(2)} m/s）${sr?`｜SR ${sr.toFixed(1)}`:''}${sl?` / SL ${sl.toFixed(2)}m`:''}`];
+    let prev=null;
+    if(bS!=null&&C.dm!=null&&bS>0){
+      prev=wSpd;lines.push(`・0-${C.dm}m ：${bS.toFixed(2)}s（${wSpd.toFixed(2)} m/s｜水中）`);
+      if(!over15&&C.dm!==12.5&&swSpd!=null){let df=swSpd-prev;prev=swSpd;lines.push(`・${C.dm}-15m ：${(lt-bS).toFixed(2)}s（${swSpd.toFixed(2)} m/s｜${df>=0?'+':''}${df.toFixed(2)} m/s）`);}
+    }
+    if(m12S!=null&&seg25!=null){let s25=2.5/seg25,dfTxt=prev!=null?`｜${(s25-prev)>=0?'+':''}${(s25-prev).toFixed(2)} m/s`:'';lines.push(`・12.5-15m ：${seg25.toFixed(2)}s（${s25.toFixed(2)} m/s${dfTxt}）`);}
+    fullText=lines.join('\n');
+
+    if(wSpd!=null&&((swSpd!=null&&wSpd>swSpd+0.25)||wSpd>=2.10))hintText='スタート〜キックの勢いが光っています';
+    else if(seg25!=null&&sp!=null&&(2.5/seg25)>=sp-0.12)hintText='テンポと勢いが飛び抜けています';
+    else if(entS!=null&&entS<=0.90)hintText='反応よく流れに乗っています';
+    else if(swSpd!=null&&wSpd!=null&&swSpd>=wSpd-0.15)hintText='スイムへの接続がうまい';
+
+    csvRow=['15m','0-15m',sn,lt.toFixed(2),bS!=null?bS.toFixed(2):'',C.dm??'',entS!=null?entS.toFixed(2):'',m12S!=null?m12S.toFixed(2):'','',cyc||'',sr?sr.toFixed(1):'',sl?sl.toFixed(2):'',avgSpd?avgSpd.toFixed(2):''].join(',');
+  }
+  return {sn,ln,lt,entS,bS,m12S,cyc,wSpd,seg25,sr,sl,avgSpd,eLt,eEnt,eB,eDm,eM12,eCyc,hasErr,headText,fullText,hintText,csvRow};
+}
+
+function up(){
+  let d=buildData(),isFree=window.OctCommon?.isFreePlan?.()||false;
+  const inp=(k,val,step,err)=>`<input type="number" step="${step}" data-k="${k}" class="${err?'err':''}" value="${val}" onfocus="focusCell('${k}',this)" onchange="ed('${k}',this.value)">`;
+  $('tb').innerHTML=`<tr><td><button type="button" class="del" onclick="clrRow()">×</button>0-15(${d.sn})${d.ln?`(${d.ln})`:''}</td><td>${inp('ent',d.entS!=null?d.entS.toFixed(2):'','0.01',d.eEnt)}<span class="unit">s</span></td><td>${inp('b',d.bS!=null?d.bS.toFixed(2):'','0.01',d.eB)}<span class="unit">s</span></td><td>${inp('dm',C.dm??'','0.1',d.eDm)}<span class="unit">m</span></td><td>${inp('m12',d.m12S!=null?d.m12S.toFixed(2):'','0.01',d.eM12)}<span class="unit">s</span></td><td>${inp('lt',d.lt!=null?d.lt.toFixed(2):'','0.01',d.eLt)}<span class="unit">s</span></td><td>${d.wSpd?d.wSpd.toFixed(2)+'m/s':'-'}</td><td>${d.seg25!=null?d.seg25.toFixed(2)+'s':'-'}</td><td>${inp('cyc',d.cyc||'','0.5',d.eCyc)}<span class="unit">周</span></td><td>${d.sr?d.sr.toFixed(1)+'回/分':'-'}</td><td>${d.sl?d.sl.toFixed(2)+'m':'-'}</td><td>${d.avgSpd?d.avgSpd.toFixed(2)+'m/s':'-'}</td></tr>`;
+  $('rep').textContent=!d.fullText?'計測待機中':(isFree?`${d.headText}\n***`:d.fullText);
+}
+
+window.OctAnalyzePage={
+  refresh:up,resetAll,
+  showModal:txt=>{$('sumText').textContent=txt;$('sumOv').style.display='flex';},
+  getExportData:opts=>{
+    let d=buildData();if(!d.fullText)return null;
+    let mm=opts?.memo||'';
+    if(opts?.isFree)return {hasErr:d.hasErr,modalText:`${d.headText}\n***\n\n【自分の気づき】\n${mm||'（未入力）'}\n\n【ヒント】※数値の傾向から自動表示される参考例\n${d.hintText}`,copyText:''};
+    let out=`${d.fullText}\n\n【自分の気づき】\n${mm||'（未入力）'}\n\n【ヒント】※数値の傾向から自動表示される参考例\n${d.hintText}\n\n【蓄積データ】\n${d.csvRow}\n\n--- octagon system / RewritEx — analyze_race 15m`;
+    return {distance:'15m',stroke:d.sn,lane:d.ln,csv:d.csvRow,summaryText:d.fullText,hintText:d.hintText,hasErr:d.hasErr,modalText:out,copyText:out};
+  }
+};
+up();
+</script>
+</body>
+</html>

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>オクタゴンクエスト | octagon system / RewritEx — analyze_race v1.2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; min-height: 100dvh; background: #000; color: #fff; font-family: "DotGothic16", monospace; letter-spacing: 0.06em; }
+  .hidden { display: none !important; }
+  .bg-frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0.34; pointer-events: none; user-select: none; z-index: 1; filter: grayscale(100%); transition: filter 0.6s, opacity 0.6s; }
+  body.is-top .bg-frame { filter: grayscale(15%) contrast(120%); opacity: 0.38; }
+
+  .screen { position: relative; z-index: 10; min-height: 100dvh; max-width: 560px; margin: 0 auto; padding: 20px 16px; display: flex; flex-direction: column; justify-content: space-between; }
+  .app-sub, .app-title { font-size: 16px; font-weight: 700; color: #fff; letter-spacing: 0.1em; line-height: 1.4; }
+  .foot-brand { font-size: 12px; color: #d1d5db; text-align: right; }
+
+  .cur { display: inline-block; width: 18px; opacity: 0; flex-shrink: 0; }
+  .is-lit .cur { opacity: 1; }
+  .is-blink .cur { opacity: 1; animation: curBlink 0.7s steps(2, start) infinite; }
+  @keyframes curBlink { 50% { opacity: 0.15; } }
+
+  /* ① ログイン画面（入力欄のみ枠線・コマンドは枠なし統一） */
+  .login-center { width: 100%; max-width: 400px; margin: auto; }
+  .login-head { text-align: center; margin-bottom: 18px; }
+  .login-heading { font-size: 14px; color: #fff; margin-bottom: 6px; padding-left: 4px; }
+  .retro-win { height: 390px; background: rgba(0, 0, 0, 0.9); position: relative; border: 4px solid #fff; box-shadow: inset 0 0 0 3px #000, inset 0 0 0 5px #fff; padding: 16px 14px; display: flex; flex-direction: column; }
+  .retro-win::before, .retro-win::after { content: ""; position: absolute; left: -4px; right: -4px; height: 4px; pointer-events: none; background: linear-gradient(90deg, #000 0, #000 4px, transparent 4px, transparent calc(100% - 4px), #000 calc(100% - 4px)); }
+  .retro-win::before { top: -4px; }
+  .retro-win::after { bottom: -4px; }
+
+  .cmd { width: 100%; height: 38px; line-height: 38px; background: transparent; border: 0; color: #9ca3af; font-family: inherit; font-size: 16px; text-align: left; padding: 0 4px; cursor: pointer; display: flex; align-items: center; flex-shrink: 0; }
+  .cmd.is-lit, .cmd.is-blink { color: #fff; }
+  .panel { border-top: 2px dashed #888; padding-top: 10px; margin-top: 6px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .fields { display: flex; flex-direction: column; gap: 8px; }
+  .field-row { display: flex; align-items: center; }
+  .field-body { flex: 1; }
+  .lbl { font-size: 11px; color: #e5e7eb; display: block; margin-bottom: 2px; }
+  .in { width: 100%; height: 38px; background: #000; border: 2px solid #fff; color: #fff; font-family: inherit; font-size: 16px; padding: 0 8px; outline: none; }
+  .err { font-size: 12px; color: #fff; padding-left: 18px; }
+  .done-box { margin: auto 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.65; }
+  .load-msg { margin: auto; text-align: center; font-size: 15px; animation: curBlink 0.55s steps(2, start) infinite; }
+
+  /* ② TOP画面（解析クエスト・Windowsクラシック風・🔒ロック） */
+  .top-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 2px solid #38bdf8; }
+  .top-head-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .top-badge { padding: 2px 8px; font-size: 12px; background: #000080; border-top: 2px solid #93c5fd; border-left: 2px solid #93c5fd; border-right: 2px solid #090d16; border-bottom: 2px solid #090d16; color: #fff; flex-shrink: 0; }
+  .top-stat { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7dd3fc; flex-shrink: 0; }
+  .top-id { background: rgba(15, 23, 42, 0.85); border: 1px solid #38bdf8; padding: 2px 6px; }
+  .top-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 14px 0; }
+  .win95-box { background: rgba(15, 23, 42, 0.88); border-top: 2px solid #cbd5e1; border-left: 2px solid #cbd5e1; border-right: 2px solid #020617; border-bottom: 2px solid #020617; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.75); padding: 3px; }
+  .win95-bar { background: linear-gradient(90deg, #000080 0%, #1084d0 100%); color: #fff; font-size: 13px; padding: 5px 8px; margin-bottom: 6px; }
+  .win95-body { padding: 4px 6px 6px; }
+
+  .t-cmd { width: 100%; height: 46px; line-height: 46px; background: transparent; border: 1px solid transparent; color: #94a3b8; font-family: inherit; font-size: 15px; text-align: left; padding: 0 8px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+  .t-cmd-l { display: flex; align-items: center; min-width: 0; }
+  .t-cmd .cur { color: #38bdf8; }
+  .t-cmd .ico { font-size: 14px; flex-shrink: 0; }
+  .t-cmd.is-sel { color: #ffffff; border-color: rgba(56, 189, 248, 0.55); background: rgba(2, 132, 199, 0.18); }
+  .t-cmd.is-sel .cur { opacity: 1; animation: curBlink 0.7s steps(2, start) infinite; }
+  .t-cmd.is-lock { color: #64748b; }
+  .t-cmd.is-off { color: #475569; cursor: default; }
+  .t-cmd.is-blank { cursor: default; }
+
+  .modal-bg { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.82); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal-win { width: 100%; max-width: 380px; }
+  .modal-txt { font-size: 13px; line-height: 1.7; color: #e2e8f0; margin-bottom: 12px; }
+  .m-btns { display: flex; gap: 8px; }
+  .m-btn { flex: 1; height: 42px; background: #1e293b; border-top: 2px solid #94a3b8; border-left: 2px solid #94a3b8; border-right: 2px solid #020617; border-bottom: 2px solid #020617; color: #fff; font-family: inherit; font-size: 13px; cursor: pointer; }
+  .m-btn.is-pri { background: #0284c7; border-top-color: #bae6fd; border-left-color: #bae6fd; }
+
+  .top-foot { padding-top: 10px; border-top: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .foot-btns { display: flex; gap: 6px; }
+  .btn-out { height: 32px; padding: 0 10px; background: #1e293b; border-top: 2px solid #94a3b8; border-left: 2px solid #94a3b8; border-right: 2px solid #020617; border-bottom: 2px solid #020617; color: #f1f5f9; font-family: inherit; font-size: 11px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+  <iframe class="bg-frame" src="15m.html" title="background preview" aria-hidden="true"></iframe>
+
+  <!-- ログイン画面 -->
+  <div class="screen" id="loginScreen">
+    <div class="login-center">
+      <div class="login-head">
+        <div class="app-sub">競泳・練習 動画解析ツール</div>
+        <h1 class="app-title">オクタゴンクエスト</h1>
+      </div>
+      <div class="login-heading">ログイン</div>
+      <div class="retro-win">
+        <div id="menuTop">
+          <button type="button" class="cmd is-lit" id="cmdCont"><span class="cur">▶</span>つづきから</button>
+          <button type="button" class="cmd" id="cmdFirst"><span class="cur">▶</span>はじめて</button>
+        </div>
+
+        <!-- つづきから -->
+        <div class="panel" id="panCont">
+          <div class="fields">
+            <div class="field-row is-blink" id="rowEmail">
+              <span class="cur" style="margin-top:13px;">▶</span>
+              <div class="field-body"><label class="lbl" for="inEmail">メールアドレス</label><input type="email" id="inEmail" class="in" placeholder="example@mail.com" autocomplete="email"></div>
+            </div>
+            <div class="field-row" id="rowPass">
+              <span class="cur" style="margin-top:13px;">▶</span>
+              <div class="field-body"><label class="lbl" for="inPass">合言葉</label><input type="password" id="inPass" class="in" placeholder="パスワードを入力" autocomplete="current-password"></div>
+            </div>
+            <div class="err hidden" id="loginErr"></div>
+          </div>
+          <button type="button" class="cmd" id="btnStart"><span class="cur">▶</span>はじめる</button>
+        </div>
+
+        <!-- はじめて -->
+        <div class="panel hidden" id="panFirst">
+          <div>
+            <button type="button" class="cmd is-blink" id="subTut"><span class="cur">▶</span>チュートリアルを見る</button>
+            <button type="button" class="cmd" id="subReg"><span class="cur">▶</span>体験登録（月3回・15m）</button>
+            <div id="boxReg" class="hidden" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+              <div class="field-row is-blink" id="rRowName"><span class="cur">▶</span><input type="text" id="regName" class="in" placeholder="お名前"></div>
+              <div class="field-row" id="rRowEmail"><span class="cur">▶</span><input type="email" id="regEmail" class="in" placeholder="メールアドレス"></div>
+              <div class="field-row" id="rRowPass"><span class="cur">▶</span><input type="password" id="regPass" class="in" placeholder="合言葉（パスワード）"></div>
+            </div>
+          </div>
+          <button type="button" class="cmd is-blink" id="btnFirstGo"><span class="cur">▶</span>はじめる</button>
+        </div>
+
+        <!-- 登録完了ワンクッション -->
+        <div class="done-box hidden" id="panDone">
+          <div>トウロク カンリョウ！</div>
+          <div id="doneInfo"></div>
+          <button type="button" class="cmd is-blink" id="btnToQuest" style="margin-top:8px;"><span class="cur">▶</span>解析クエストへ</button>
+        </div>
+
+        <div class="load-msg hidden" id="panLoad">ヨミコミチュウ...</div>
+      </div>
+    </div>
+    <div class="foot-brand">octagon system / RewritEx — analyze_race v1.2</div>
+  </div>
+  <!-- TOP画面（解析クエスト） -->
+  <div class="screen hidden" id="topScreen">
+    <div class="top-head">
+      <div class="top-head-l">
+        <span class="top-badge">TOP</span>
+        <div>
+          <div class="app-sub">競泳・練習 動画解析ツール</div>
+          <div class="app-title">オクタゴンクエスト</div>
+        </div>
+      </div>
+      <div class="top-stat"><span class="top-id" id="topId">OCT-0001</span><span id="topRem"></span></div>
+    </div>
+
+    <div class="top-main">
+      <div class="win95-box">
+        <div class="win95-bar">どのステージを解析しますか</div>
+        <div class="win95-body">
+          <button type="button" class="t-cmd is-sel" data-url="15m.html" data-lock="0"><span class="t-cmd-l"><span class="cur">▶</span>15m スプリント計測</span><span class="ico"></span></button>
+          <button type="button" class="t-cmd" data-url="25m.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>25m 短水路レース・練習計測</span><span class="ico">🔒</span></button>
+          <button type="button" class="t-cmd" data-url="50m.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>50m 長水路レース・練習計測</span><span class="ico">🔒</span></button>
+        </div>
+      </div>
+
+      <div class="win95-box">
+        <div class="win95-bar">Sync Note</div>
+        <div class="win95-body">
+          <button type="button" class="t-cmd" data-url="sync_note.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>つづきから（過去ログを見る）</span><span class="ico">🔒</span></button>
+          <div class="t-cmd is-off" aria-disabled="true"><span class="t-cmd-l"><span class="cur">▶</span>Rewrite Log</span></div>
+          <div class="t-cmd is-blank" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-foot">
+      <div class="foot-btns">
+        <button type="button" class="btn-out" id="btnLogout">ログアウト</button>
+        <button type="button" class="btn-out" id="btnQuit">冒険の書を消す</button>
+      </div>
+      <div class="foot-brand">octagon system / RewritEx — analyze_race v1.2</div>
+    </div>
+  </div>
+
+  <!-- 別口申し込み案内モーダル（誤課金防止） -->
+  <div class="modal-bg hidden" id="lockModal">
+    <div class="win95-box modal-win">
+      <div class="win95-bar">🔒 鍵がかかっています</div>
+      <div class="win95-body">
+        <p class="modal-txt">体験枠では15m計測（月3回・ヒント表示）まで利用できます。25m・50m・Sync Noteの解錠は本登録（Lite / Standard）が必要です。</p>
+        <div class="m-btns">
+          <button type="button" class="m-btn" id="mClose">閉じる</button>
+          <a href="upgrade.html" class="m-btn is-pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">申し込みページへ</a>
+        </div>
+        <button type="button" class="m-btn" id="mTestUnlock" style="width:100%;margin-top:8px;font-size:11px;">開発テスト：解錠状態に切り替える</button>
+      </div>
+    </div>
+  </div>
+<script>
+(function () {
+  "use strict";
+  const f = document.createElement("link");
+  f.rel = "stylesheet";
+  f.href = String.fromCharCode(104,116,116,112,115,58,47,47,102,111,110,116,115,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109,47,99,115,115,50,63,102,97,109,105,108,121,61,68,111,116,71,111,116,104,105,99,49,54,38,100,105,115,112,108,97,121,61,115,119,97,112);
+  document.head.appendChild(f);
+
+  const K = { AUTH: "oct_auth_v1", ID: "oct_active_id_v1", PLAN: "oct_plan_v1", REM: "oct_remain_v1", SWIM: "oct_swimmers_v1", FREE_YM: "oct_free_ym_v1", FREE_CNT: "oct_free_cnt_v1" };
+  const GAS_URL = "";
+
+  const loginScreen = document.getElementById("loginScreen");
+  const topScreen = document.getElementById("topScreen");
+  const menuTop = document.getElementById("menuTop");
+  const cmdCont = document.getElementById("cmdCont");
+  const cmdFirst = document.getElementById("cmdFirst");
+  const panCont = document.getElementById("panCont");
+  const panFirst = document.getElementById("panFirst");
+  const panDone = document.getElementById("panDone");
+  const panLoad = document.getElementById("panLoad");
+  const rowEmail = document.getElementById("rowEmail");
+  const rowPass = document.getElementById("rowPass");
+  const inEmail = document.getElementById("inEmail");
+  const inPass = document.getElementById("inPass");
+  const btnStart = document.getElementById("btnStart");
+  const loginErr = document.getElementById("loginErr");
+  const lockModal = document.getElementById("lockModal");
+
+  function getYm() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  }
+
+  function getFreeRemain() {
+    const ym = getYm();
+    if (localStorage.getItem(K.FREE_YM) !== ym) {
+      localStorage.setItem(K.FREE_YM, ym);
+      localStorage.setItem(K.FREE_CNT, "3");
+    }
+    return Math.max(0, parseInt(localStorage.getItem(K.FREE_CNT) || "3", 10));
+  }
+
+  function setContCur(t) {
+    rowEmail.classList.toggle("is-blink", t === "email");
+    rowPass.classList.toggle("is-blink", t === "pass");
+    btnStart.classList.toggle("is-blink", t === "start");
+  }
+  inEmail.onfocus = function () { setContCur("email"); };
+  inPass.onfocus = function () { setContCur("pass"); };
+  inEmail.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); inPass.focus(); } };
+  inPass.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); inPass.blur(); setContCur("start"); } };
+  inPass.onblur = function () { if (inEmail.value.trim() && inPass.value) setContCur("start"); };
+
+  const rRowName = document.getElementById("rRowName");
+  const rRowEmail = document.getElementById("rRowEmail");
+  const rRowPass = document.getElementById("rRowPass");
+  const regName = document.getElementById("regName");
+  const regEmail = document.getElementById("regEmail");
+  const regPass = document.getElementById("regPass");
+  const btnFirstGo = document.getElementById("btnFirstGo");
+
+  function setRegCur(t) {
+    rRowName.classList.toggle("is-blink", t === "name");
+    rRowEmail.classList.toggle("is-blink", t === "email");
+    rRowPass.classList.toggle("is-blink", t === "pass");
+    btnFirstGo.classList.toggle("is-blink", t === "go");
+  }
+  regName.onfocus = function () { setRegCur("name"); };
+  regEmail.onfocus = function () { setRegCur("email"); };
+  regPass.onfocus = function () { setRegCur("pass"); };
+  regName.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); regEmail.focus(); } };
+  regEmail.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); regPass.focus(); } };
+  regPass.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); regPass.blur(); setRegCur("go"); } };
+  regPass.onblur = function () { if (regName.value.trim() && regEmail.value.trim() && regPass.value) setRegCur("go"); };
+
+  async function sha256(str) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+  function showTop() {
+    document.body.classList.add("is-top");
+    loginScreen.classList.add("hidden");
+    topScreen.classList.remove("hidden");
+    const plan = localStorage.getItem(K.PLAN) || "free";
+    document.getElementById("topId").textContent = localStorage.getItem(K.ID) || "OCT-0001";
+    if (plan === "free") document.getElementById("topRem").textContent = "今月残" + getFreeRemain() + "回";
+    else if (plan === "lite") document.getElementById("topRem").textContent = "残" + (localStorage.getItem(K.REM) || "0") + "回";
+    else document.getElementById("topRem").textContent = "";
+
+    const locks = document.querySelectorAll(".t-cmd[data-lock='1']");
+    for (let i = 0; i < locks.length; i++) {
+      const btn = locks.item(i);
+      const isLock = plan === "free";
+      btn.classList.toggle("is-lock", isLock);
+      btn.querySelector(".ico").textContent = isLock ? "🔒" : "";
+    }
+  }
+
+  function saveAccount(data) {
+    localStorage.setItem(K.AUTH, JSON.stringify({ loggedIn: true, email: data.email || "", name: data.name || "" }));
+    if (!localStorage.getItem(K.SWIM)) localStorage.setItem(K.SWIM, JSON.stringify(data.swimmers || [{ id: "OCT-0001" }, { id: "OCT-0002" }, { id: "OCT-0003" }]));
+    if (!localStorage.getItem(K.ID)) localStorage.setItem(K.ID, data.activeId || "OCT-0001");
+    localStorage.setItem(K.PLAN, data.plan || "free");
+    if (data.plan === "lite") localStorage.setItem(K.REM, String(data.remain !== undefined ? data.remain : 7));
+  }
+
+  function loadAndShow(afterFn) {
+    menuTop.classList.add("hidden");
+    panCont.classList.add("hidden");
+    panFirst.classList.add("hidden");
+    panLoad.classList.remove("hidden");
+    setTimeout(function () { panLoad.classList.add("hidden"); afterFn(); }, 2200);
+  }
+
+  cmdCont.onclick = function () {
+    cmdCont.classList.add("is-lit"); cmdFirst.classList.remove("is-lit");
+    panFirst.classList.add("hidden"); panCont.classList.remove("hidden");
+    inEmail.focus();
+  };
+
+  cmdFirst.onclick = function () {
+    cmdFirst.classList.add("is-lit"); cmdCont.classList.remove("is-lit");
+    panCont.classList.add("hidden"); panFirst.classList.remove("hidden");
+  };
+
+  const subTut = document.getElementById("subTut");
+  const subReg = document.getElementById("subReg");
+  const boxReg = document.getElementById("boxReg");
+  let firstMode = "tut";
+
+  subTut.onclick = function () {
+    firstMode = "tut";
+    subTut.classList.remove("is-lit"); subTut.classList.add("is-blink");
+    subReg.classList.remove("is-lit", "is-blink");
+    boxReg.classList.add("hidden");
+    btnFirstGo.classList.add("is-blink");
+  };
+
+  subReg.onclick = function () {
+    firstMode = "reg";
+    subReg.classList.remove("is-lit"); subReg.classList.add("is-blink");
+    subTut.classList.remove("is-lit", "is-blink");
+    boxReg.classList.remove("hidden");
+    btnFirstGo.classList.remove("is-blink");
+    regName.focus();
+  };
+
+  btnStart.onclick = async function () {
+    loginErr.classList.add("hidden");
+    const email = inEmail.value.trim();
+    const pass = inPass.value;
+    if (!email || !pass) { loginErr.textContent = "メールアドレスと合言葉を入力してください。"; loginErr.classList.remove("hidden"); return; }
+    if (!GAS_URL) {
+      saveAccount({ email: email, plan: localStorage.getItem(K.PLAN) || "free" });
+      loadAndShow(showTop);
+      return;
+    }
+    try {
+      const hash = await sha256(pass);
+      const res = await fetch(GAS_URL, { method: "POST", body: JSON.stringify({ action: "login", email: email, pass_hash: hash }) });
+      const data = await res.json();
+      if (!data.ok) { loginErr.textContent = data.message || "ログインできませんでした。"; loginErr.classList.remove("hidden"); return; }
+      saveAccount(data);
+      loadAndShow(showTop);
+    } catch (e) { loginErr.textContent = "通信エラーが発生しました。"; loginErr.classList.remove("hidden"); }
+  };
+
+  btnFirstGo.onclick = function () {
+    if (firstMode === "tut") { location.href = "tutorial.html"; return; }
+    const name = regName.value.trim();
+    const email = regEmail.value.trim();
+    const pass = regPass.value;
+    if (!name || !email || !pass) { alert("お名前・メールアドレス・合言葉をすべて入力してください。"); return; }
+    saveAccount({ name: name, email: email, plan: "free" });
+    loadAndShow(function () {
+      document.getElementById("doneInfo").innerHTML = "お名前：" + name + " 様<br>選手ID：" + (localStorage.getItem(K.ID) || "OCT-0001") + "<br>体験枠：15m計測（今月あと" + getFreeRemain() + "回）";
+      panDone.classList.remove("hidden");
+    });
+  };
+  document.getElementById("btnToQuest").onclick = showTop;
+
+  const tCmds = document.querySelectorAll(".t-cmd[data-url]");
+  for (let i = 0; i < tCmds.length; i++) {
+    const btn = tCmds.item(i);
+    btn.onclick = function () {
+      const plan = localStorage.getItem(K.PLAN) || "free";
+      if (plan === "free" && btn.getAttribute("data-lock") === "1") {
+        lockModal.classList.remove("hidden");
+        return;
+      }
+      if (!btn.classList.contains("is-sel")) {
+        for (let j = 0; j < tCmds.length; j++) tCmds.item(j).classList.remove("is-sel");
+        btn.classList.add("is-sel");
+        return;
+      }
+      if (plan === "free" && btn.getAttribute("data-url") === "15m.html" && getFreeRemain() <= 0) {
+        alert("今月の体験枠（3回）を使い切りました。来月1日にリセットされます。");
+        return;
+      }
+      const url = btn.getAttribute("data-url");
+      setTimeout(function () { location.href = url; }, 250);
+    };
+  }
+
+  document.getElementById("mClose").onclick = function () { lockModal.classList.add("hidden"); };
+  document.getElementById("mTestUnlock").onclick = function () {
+    localStorage.setItem(K.PLAN, "lite");
+    localStorage.setItem(K.REM, "7");
+    lockModal.classList.add("hidden");
+    showTop();
+  };
+
+  document.getElementById("btnLogout").onclick = function () { localStorage.removeItem(K.AUTH); location.reload(); };
+  document.getElementById("btnQuit").onclick = function () {
+    if (!confirm("冒険の書（端末内の登録・ログデータ）を消去して退会しますか？")) return;
+    localStorage.clear();
+    location.reload();
+  };
+
+  if (localStorage.getItem(K.AUTH)) { showTop(); } else { inEmail.focus(); }
+})();
+</script>
+</body>
+</html>

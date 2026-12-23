@@ -1,0 +1,338 @@
+/* octagon system / RewritEx — analyze_race v1.2 (common.css) */
+:root {
+  --bg-main: #111111;
+  --bg-card: #1c1c1c;
+  --bg-input: #262626;
+  --border-color: #333333;
+  --border-light: #444444;
+  --text-main: #f3f4f6;
+  --text-sub: #9ca3af;
+  --accent-main: #0284c7;
+  --accent-light: #38bdf8;
+  --accent-dark: #0369a1;
+  --success-bg: #15803d;
+  --success-border: #166534;
+  --danger-bg: #450a0a;
+  --danger-border: #7f1d1d;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* 入力欄の自動ズーム防止（16px統一） */
+input[type="text"],
+input[type="number"],
+input[type="email"],
+input[type="password"],
+select,
+textarea {
+  font-size: 16px;
+  color: var(--text-main);
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 6px 8px;
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent-light);
+}
+
+/* 異常値・エラー枠 */
+.err {
+  border-color: #ef4444 !important;
+  background-color: var(--danger-bg) !important;
+}
+
+/* 共通ヘッダー（1列固定・高さ約36px） */
+.common-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: 36px;
+  background-color: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  gap: 6px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.btn-guide-toggle {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-light);
+  background-color: #16222c;
+  border: 1px solid var(--accent-main);
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-guide-toggle:active {
+  transform: translateY(1px);
+}
+
+.header-id-select {
+  height: 26px;
+  padding: 0 4px;
+  font-size: 16px;
+  line-height: 1;
+  background-color: var(--bg-input);
+  color: var(--text-main);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  max-width: 120px;
+}
+
+.header-remain {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-light);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.header-remain:empty {
+  display: none;
+}
+
+.btn-top-link {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.btn-top-link:active {
+  transform: translateY(1px);
+}
+
+/* 操作ガイド（オーバーレイ配置で下の表がガタつかない設計） */
+.guide-overlay {
+  position: fixed;
+  top: 36px;
+  left: 0;
+  right: 0;
+  z-index: 95;
+  background-color: rgba(28, 28, 28, 0.98);
+  border-bottom: 2px solid var(--accent-main);
+  padding: 12px 14px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
+  display: none;
+}
+
+.guide-overlay.is-open {
+  display: block;
+}
+
+.guide-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-light);
+  margin-bottom: 6px;
+}
+
+.guide-list {
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guide-list li {
+  padding-left: 10px;
+  border-left: 2px solid var(--accent-main);
+}
+
+.guide-close-row {
+  margin-top: 8px;
+  text-align: right;
+}
+
+.btn-guide-close {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--text-main);
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* 15mベータ版基準：高さ46px・立体感のあるボタンデザイン */
+.btn-3d {
+  height: 46px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  background-color: #262626;
+  border: 1px solid #404040;
+  border-bottom: 3px solid #0a0a0a;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+  user-select: none;
+  transition: background-color 0.15s ease, transform 0.05s ease;
+}
+
+.btn-3d small {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-sub);
+}
+
+.btn-3d:active {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+
+.btn-3d.is-primary {
+  background-color: var(--accent-main);
+  border-color: var(--accent-light);
+  border-bottom-color: var(--accent-dark);
+  color: #ffffff;
+}
+
+.btn-3d.is-active {
+  background-color: var(--accent-main);
+  border-color: var(--accent-light);
+  border-bottom-color: var(--accent-dark);
+}
+
+.btn-3d.is-success {
+  background-color: var(--success-bg) !important;
+  border-color: #22c55e !important;
+  border-bottom-color: var(--success-border) !important;
+  color: #ffffff !important;
+}
+
+.btn-3d.is-danger {
+  background-color: var(--danger-bg);
+  border-color: var(--danger-border);
+  border-bottom-color: #2b0606;
+  color: #fca5a5;
+}
+
+/* 横画面時のボタン文字サイズ調整 */
+@media (orientation: landscape) {
+  .btn-3d {
+    font-size: 12px;
+  }
+  .btn-3d small {
+    font-size: 9px;
+  }
+}
+
+/* 結果表示ボックス（等幅数字） */
+.box {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 共通フッター */
+.common-footer {
+  margin-top: 16px;
+  padding: 12px 10px 24px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.memo-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.memo-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.memo-textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.footer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-actions .btn-3d {
+  width: 100%;
+  flex-direction: row;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.footer-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-sub);
+  line-height: 1.45;
+  padding-top: 4px;
+}
+
+.footer-brand {
+  text-align: right;
+  font-size: 11px;
+  color: var(--text-sub);
+  letter-spacing: 0.02em;
+  margin-top: 4px;
+}
