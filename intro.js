@@ -4,29 +4,41 @@
   const MONO = { "1": "#94a3b8", "2": "#f8fafc", "3": "#070b14" };
   const COLOR = { "1": "#38bdf8", "2": "#bae6fd", "3": "#070b14" };
 
-  /* ミルククラウン（シンプル2D＋少しの奥行き楕円＋放射状の8本スジ＋離れて浮かぶ8個の球） */
+  /* ミルククラウン（丸いお椀の底＋楕円の縁＋楕円状に並ぶ8個の球） */
   function getCrownPts() {
     const pts = [];
     function put(x, y, c) { pts.push({ x: x, y: y, c: MONO[c] }); }
     function ball(cx, cy) { put(cx, cy, "2"); put(cx + 1, cy, "2"); put(cx, cy + 1, "2"); put(cx + 1, cy + 1, "2"); }
-    for (let x = 9; x <= 22; x++) { put(x, 18, "1"); put(x, 23, "1"); }
-    for (let x = 7; x <= 24; x++) put(x, 22, "1");
-    put(7, 19, "1"); put(8, 19, "1"); put(23, 19, "1"); put(24, 19, "1");
-    put(6, 20, "1"); put(25, 20, "1"); put(6, 21, "1"); put(25, 21, "1");
 
-    const rays = [
-      { sx: 6, sy: 20, ex: 3, ey: 13, bx: 1, by: 10 },
-      { sx: 25, sy: 20, ex: 28, ey: 13, bx: 29, by: 10 },
-      { sx: 9, sy: 18, ex: 7, ey: 10, bx: 6, by: 7 },
-      { sx: 22, sy: 18, ex: 24, ey: 10, bx: 24, by: 7 },
-      { sx: 13, sy: 18, ex: 12, ey: 11, bx: 11, by: 8 },
-      { sx: 18, sy: 18, ex: 19, ey: 11, bx: 19, by: 8 },
-      { sx: 10, sy: 23, ex: 8, ey: 17, bx: 7, by: 14 },
-      { sx: 21, sy: 23, ex: 23, ey: 17, bx: 23, by: 14 }
+    /* 下へ丸く膨らむお椀の底 */
+    for (let x = 11; x <= 20; x++) put(x, 25, "1");
+    for (let x = 9; x <= 22; x++) put(x, 24, "1");
+    for (let x = 7; x <= 24; x++) put(x, 23, "1");
+    for (let x = 6; x <= 25; x++) put(x, 22, "1");
+
+    /* 楕円の輪っか（奥側と手前側） */
+    for (let x = 10; x <= 21; x++) put(x, 16, "1");
+    put(8, 17, "1"); put(9, 17, "1"); put(22, 17, "1"); put(23, 17, "1");
+    put(6, 18, "1"); put(7, 18, "1"); put(24, 18, "1"); put(25, 18, "1");
+    put(5, 19, "1"); put(26, 19, "1");
+    put(5, 20, "1"); put(26, 20, "1");
+    put(6, 21, "1"); put(25, 21, "1");
+    for (let x = 10; x <= 21; x++) put(x, 22, "1");
+
+    /* 楕円に沿ってぐるっと8方向に立つ細いスジ＋楕円状に並ぶ8個の球 */
+    const crown8 = [
+      { sx: 13, sy: 16, ex: 12, ey: 12, bx: 11, by: 9 },
+      { sx: 18, sy: 16, ex: 19, ey: 12, bx: 19, by: 9 },
+      { sx: 8,  sy: 17, ex: 6,  ey: 13, bx: 5,  by: 10 },
+      { sx: 23, sy: 17, ex: 25, ey: 13, bx: 25, by: 10 },
+      { sx: 5,  sy: 20, ex: 3,  ey: 17, bx: 2,  by: 14 },
+      { sx: 26, sy: 20, ex: 28, ey: 17, bx: 28, by: 14 },
+      { sx: 11, sy: 22, ex: 10, ey: 19, bx: 9,  by: 16 },
+      { sx: 20, sy: 22, ex: 21, ey: 19, bx: 21, by: 16 }
     ];
-    for (let i = 0; i < rays.length; i++) {
-      const r = rays.at(i);
-      const steps = Math.abs(r.ey - r.sy);
+    for (let i = 0; i < crown8.length; i++) {
+      const r = crown8.at(i);
+      const steps = Math.max(1, Math.abs(r.ey - r.sy));
       for (let t = 0; t <= steps; t++) {
         put(Math.round(r.sx + (r.ex - r.sx) * (t / steps)), r.sy - t, "1");
       }
@@ -54,7 +66,6 @@
       const p = pts.at(i);
       if ((p.y === 13 || p.y === 14) && (p.x === 12 || p.x === 13 || p.x === 18 || p.x === 19)) p.c = pal["3"];
     }
-    /* サイド脚（左右非対称のS字うねり） */
     const side = [
       [10,18],[9,19],[9,20],[10,21],[9,22],
       [21,18],[22,19],[21,20],[21,21],[22,22],
@@ -63,7 +74,6 @@
     ];
     for (let i = 0; i < side.length; i++) put(side.at(i).at(0), side.at(i).at(1), "2");
 
-    /* 真ん中2本の脚（ () の丸いカーブで長く伸びる ） */
     const mid = [
       [14,18],[13,19],[13,20],[13,21],[13,22],[14,23],[14,24],[15,25],
       [17,18],[18,19],[18,20],[18,21],[18,22],[17,23],[17,24],[16,25]
