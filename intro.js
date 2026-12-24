@@ -3,7 +3,6 @@
   "use strict";
   const PAL = { "1": "#38bdf8", "2": "#bae6fd", "3": "#070b14" };
 
-  /* 32x32 座標生成：繊細なミルククラウン（左右8本の細いスジ＋先端に丸い水玉） */
   function getCrownPts() {
     const pts = [];
     function put(x, y, c) { pts.push({ x: x, y: y, c: PAL[c] }); }
@@ -34,7 +33,6 @@
     return pts;
   }
 
-  /* 1番最初の可愛いタコ（16x16）ベース＋真ん中2本の脚を自然に長くしたロゴ */
   const LOGO_HALF = [
     "00001111","00010000","00100000","01000222",
     "10002222","10022222","10022322","10022322",
@@ -59,7 +57,6 @@
     return pts;
   }
 
-  /* ローディング用の可愛いミニタコ（16x16） */
   const MINI_HALF = [
     "00000222","00002222","00022222","00022322",
     "00022322","00022222","00002222","00020220",
@@ -71,6 +68,8 @@
     const head = document.getElementById("loginHead");
     const menu = document.getElementById("menuTop");
     if (!cv) return;
+    head.classList.add("is-intro");
+    menu.classList.add("is-intro");
     const ctx = cv.getContext("2d");
     const crownPts = getCrownPts();
     const logoPts = getLogoPts();
