@@ -2,586 +2,203 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>オクタゴンクエスト | octagon system / RewritEx — analyze_race v1.2.1</title>
-<link rel="preconnect" href="https://googleapis.com">
-<link rel="preconnect" href="https://gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://googleapis.com">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>15m スプリント計測 | octagon analyze_race</title>
+<link rel="stylesheet" href="common.css">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100%; min-height: 100dvh; background: #070b14; color: #f8fafc; font-family: "DotGothic16", ui-monospace, monospace; letter-spacing: 0.06em; overflow-x: hidden; }
-  .hidden { display: none !important; }
-
-  .screen { position: relative; z-index: 10; min-height: 100dvh; max-width: 560px; margin: 0 auto; padding: 20px 16px; display: flex; flex-direction: column; justify-content: space-between; }
-  .app-sub, .app-title { font-size: 16px; font-weight: 700; letter-spacing: 0.08em; line-height: 1.4; white-space: nowrap; }
-  .app-sub { color: #cbd5e1; }
-  .app-title { color: #38bdf8; text-shadow: 0 0 10px rgba(56, 189, 248, 0.35); }
-  .foot-brand { font-size: 11px; color: #64748b; text-align: right; }
-
-  .cur { display: inline-block; width: 18px; color: #38bdf8; opacity: 0; flex-shrink: 0; }
-  .is-lit .cur { opacity: 1; }
-  .is-blink .cur { opacity: 1; animation: curBlink 0.7s steps(2, start) infinite; }
-  @keyframes curBlink { 50% { opacity: 0.15; } }
-
-  /* ① ログイン画面 */
-  .login-center { position: relative; width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; align-items: center; }
-  .logo-wrap { width: 168px; height: 168px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; transition: transform 1.0s ease, opacity 1.0s ease; pointer-events: none; }
-  .logo-wrap.is-bg { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0.12; z-index: 1; transform: scale(1.7); pointer-events: none; }
-  #logoCanvas { image-rendering: pixelated; width: 168px; height: 168px; pointer-events: none; }
-  .login-head { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 10px; text-align: center; margin-bottom: 24px; transition: opacity 0.8s ease, transform 0.8s ease; }
-  .login-menu { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 4px; transition: opacity 0.8s ease; }
-  .is-intro { opacity: 0; transform: translateY(8px); pointer-events: none; }
-
-  .cmd { width: 100%; height: 42px; line-height: 42px; background: transparent; border: 0; color: #94a3b8; font-family: inherit; font-size: 16px; text-align: left; padding: 0 6px; cursor: pointer; display: flex; align-items: center; }
-  .cmd.is-lit, .cmd.is-blink { color: #f8fafc; }
-
-  .panel { width: 100%; max-width: 340px; border-top: 2px dashed #334155; padding-top: 14px; margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
-  .fields { display: flex; flex-direction: column; gap: 10px; }
-  .field-row { display: flex; align-items: center; }
-  .field-body { flex: 1; }
-  .lbl { font-size: 11px; color: #cbd5e1; display: block; margin-bottom: 3px; }
-  .in { width: 100%; height: 40px; background: #1e293b; border: 2px solid #64748b; color: #f8fafc; font-family: inherit; font-size: 16px; padding: 0 10px; outline: none; }
-  .in:focus { border-color: #38bdf8; }
-  .err { font-size: 12px; color: #f87171; padding-left: 18px; }
-  .done-box { width: 100%; max-width: 340px; border-top: 2px dashed #334155; padding-top: 16px; margin-top: 10px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; line-height: 1.7; color: #e2e8f0; }
-
-  .load-box { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-  #loadCanvas { image-rendering: pixelated; width: 144px; height: 48px; }
-  .load-msg { font-size: 14px; color: #38bdf8; animation: curBlink 0.55s steps(2, start) infinite; }
-
-  /* ② TOP画面（解析クエスト） */
-  .top-wm { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 1; opacity: 0.1; }
-  #wmCanvas { image-rendering: pixelated; width: 260px; height: 260px; }
-  .top-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 2px solid #38bdf8; }
-  .top-head-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .top-badge { padding: 2px 8px; font-size: 12px; background: #000080; border-top: 2px solid #93c5fd; border-left: 2px solid #93c5fd; border-right: 2px solid #090d16; border-bottom: 2px solid #090d16; color: #fff; flex-shrink: 0; }
-  .top-stat { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7dd3fc; flex-shrink: 0; white-space: nowrap; }
-  .top-id { background: #1e293b; border: 1px solid #38bdf8; padding: 2px 6px; color: #f8fafc; }
-  .top-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 14px 0; }
-
-  .win95-box { background: rgba(15, 23, 42, 0.92); border-top: 2px solid #cbd5e1; border-left: 2px solid #cbd5e1; border-right: 2px solid #020617; border-bottom: 2px solid #020617; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.8); padding: 3px; }
-  .win95-bar { background: linear-gradient(90deg, #000080 0%, #1084d0 100%); color: #fff; font-size: 13px; padding: 5px 8px; margin-bottom: 6px; }
-  .win95-body { padding: 4px 6px 6px; }
-
-  .t-cmd { width: 100%; height: 46px; line-height: 46px; background: transparent; border: 1px solid transparent; color: #cbd5e1; font-family: inherit; font-size: 15px; text-align: left; padding: 0 8px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
-  .t-cmd-l { display: flex; align-items: center; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .t-cmd .ico { font-size: 14px; flex-shrink: 0; margin-left: 4px; }
-  .t-cmd.is-blink, .t-cmd.is-lit { color: #ffffff; border-color: rgba(56, 189, 248, 0.65); background: rgba(2, 132, 199, 0.24); }
-  .t-cmd.is-lock { color: #64748b; }
-  .t-cmd.is-off { color: #475569; cursor: default; }
-  .t-cmd.is-blank { cursor: default; }
-
-  .modal-bg { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.84); display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .modal-win { width: 100%; max-width: 380px; }
-  .modal-txt { font-size: 13px; line-height: 1.7; color: #e2e8f0; margin-bottom: 12px; }
-  .m-btns { display: flex; gap: 8px; }
-  .m-btn { flex: 1; height: 42px; background: #1e293b; border-top: 2px solid #94a3b8; border-left: 2px solid #94a3b8; border-right: 2px solid #020617; border-bottom: 2px solid #020617; color: #fff; font-family: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
-  .m-btn.is-pri { background: #0284c7; border-top-color: #bae6fd; border-left-color: #bae6fd; }
-
-  .top-foot { padding-top: 10px; border-top: 1px solid #334155; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  .foot-btns { display: flex; gap: 6px; flex-shrink: 0; }
-  .btn-out { height: 32px; padding: 0 10px; background: #1e293b; border-top: 2px solid #94a3b8; border-left: 2px solid #94a3b8; border-right: 2px solid #020617; border-bottom: 2px solid #020617; color: #f1f5f9; font-family: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; }
+*{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input,textarea,select{-webkit-user-select:auto;user-select:auto}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+.wrap{padding:8px 8px 0;display:flex;flex-direction:column;gap:8px;max-width:100vw;overflow-x:hidden}
+.r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.file-btn{background:#0284c7;color:#fff;padding:8px 12px;border-radius:6px;font-weight:700;font-size:14px;border:1px solid rgba(255,255,255,0.3);border-bottom:3px solid #0369a1;cursor:pointer;display:inline-flex;align-items:center}
+.file-btn.selected{background:#0369a1;border-color:#38bdf8}
+.stg{display:contents}
+video{width:100%;max-height:38vh;background:#000;border-radius:4px}
+.pd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pd .btn-3d{width:100%;padding:4px 2px;border-color:rgba(255,255,255,0.28);border-bottom-color:rgba(0,0,0,0.8)}
+.pd .btn-3d small{color:#e2e8f0;margin-top:2px}
+.sp2{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.sp2 .btn-3d{font-size:12px}
+@media (orientation:landscape){
+  .stg{display:grid;grid-template-columns:136px 1fr 136px;grid-template-rows:repeat(4,1fr);gap:6px;height:62vh;min-height:210px}
+  video{grid-column:2;grid-row:1/5;height:100%;max-height:none}
+  .pd{display:contents}
+  .pd>*{height:100%;min-height:0;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .sp2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:0}
+  .sp2 .btn-3d{height:100%;min-height:0}
+  #be{grid-column:1;grid-row:1}#bb{grid-column:1;grid-row:2}#bm12{grid-column:1;grid-row:3}#bg{grid-column:1;grid-row:4}
+  #bs{grid-column:3;grid-row:1}#slw{grid-column:3;grid-row:2}#sp_t{grid-column:3;grid-row:3}
+  #bh{grid-column:3;grid-row:4;width:calc(50% - 2px);justify-self:start}
+  #bk2{grid-column:3;grid-row:4;width:calc(50% - 2px);justify-self:end}
+}
+.tw{overflow-x:auto;width:100%;-webkit-overflow-scrolling:touch;background:#18181b;border-radius:4px;padding:2px}
+table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+td,th{border-bottom:1px solid #333;padding:6px 8px;text-align:left}
+td:nth-child(6),th:nth-child(6){border-right:2px solid #0284c7;padding-right:10px}
+td:nth-child(7),th:nth-child(7){padding-left:10px}
+td input{width:62px;padding:4px 5px;font-size:16px;text-align:right;background:#111;border:1px solid #555;color:#38bdf8;border-radius:4px}
+td input.active-cell{border-color:#38bdf8;background:#0c4a6e;box-shadow:0 0 0 2px rgba(56,189,248,0.5);color:#fff}
+.unit{font-size:11px;color:#94a3b8;margin-left:3px}
+.del{background:#7f1d1d;color:#fff;padding:4px 7px;margin-right:5px;font-size:12px;border:0;border-radius:4px;cursor:pointer}
+.tbl-note{font-size:11px;color:#94a3b8;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.sel-badge{color:#38bdf8;font-weight:700}
+.box{border-left:4px solid #38bdf8;font-size:13px;line-height:1.65;white-space:pre-line}
+.ov-bg{position:fixed;inset:0;background:rgba(10,10,10,0.85);display:none;align-items:center;justify-content:center;padding:16px;z-index:120}
+.sum-mdl{background:#18181b;border:1px solid #38bdf8;padding:16px;border-radius:8px;width:100%;max-width:460px;max-height:85vh;display:flex;flex-direction:column;gap:10px}
+.sum-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #333;padding-bottom:8px}
+.sum-title{font-size:15px;font-weight:700;color:#38bdf8}
+.sum-body{background:#111;border:1px solid #333;border-radius:6px;padding:10px;font-size:13px;line-height:1.65;white-space:pre-line;overflow-y:auto;flex:1;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
-
-  <!-- ① ログイン画面 -->
-  <div class="screen" id="loginScreen">
-    <div class="login-center">
-      <div class="logo-wrap" id="logoWrap"><canvas id="logoCanvas" width="16" height="16"></canvas></div>
-      <div class="login-head is-intro" id="loginHead">
-        <span class="app-sub">競泳・練習 動画解析ツール</span>
-        <h1 class="app-title">オクタゴンクエスト</h1>
-      </div>
-
-      <div class="login-menu is-intro" id="menuTop">
-        <button type="button" class="cmd is-blink" id="cmdCont"><span class="cur">▶</span>つづきから</button>
-        <button type="button" class="cmd" id="cmdFirst"><span class="cur">▶</span>はじめて</button>
-      </div>
-
-      <!-- つづきから（選択後に展開） -->
-      <div class="panel hidden" id="panCont">
-        <div class="fields">
-          <div class="field-row is-blink" id="rowEmail">
-            <span class="cur" style="margin-top:14px;">▶</span>
-            <div class="field-body"><label class="lbl" for="inEmail">メールアドレス</label><input type="email" id="inEmail" class="in" placeholder="example@mail.com" autocomplete="email"></div>
-          </div>
-          <div class="field-row" id="rowPass">
-            <span class="cur" style="margin-top:14px;">▶</span>
-            <div class="field-body"><label class="lbl" for="inPass">合言葉</label><input type="password" id="inPass" class="in" placeholder="パスワードを入力" autocomplete="current-password"></div>
-          </div>
-          <div class="err hidden" id="loginErr"></div>
-        </div>
-        <button type="button" class="cmd" id="btnStart"><span class="cur">▶</span>はじめる</button>
-      </div>
-
-      <!-- はじめて（選択後に展開） -->
-      <div class="panel hidden" id="panFirst">
-        <div>
-          <button type="button" class="cmd is-blink" id="subTut"><span class="cur">▶</span>チュートリアルを見る</button>
-          <button type="button" class="cmd" id="subReg"><span class="cur">▶</span>体験登録（月3回・15m）</button>
-          <div id="boxReg" class="hidden" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
-            <div class="field-row is-blink" id="rRowName"><span class="cur">▶</span><input type="text" id="regName" class="in" placeholder="お名前"></div>
-            <div class="field-row" id="rRowEmail"><span class="cur">▶</span><input type="email" id="regEmail" class="in" placeholder="メールアドレス"></div>
-            <div class="field-row" id="rRowPass"><span class="cur">▶</span><input type="password" id="regPass" class="in" placeholder="合言葉（パスワード）"></div>
-          </div>
-        </div>
-        <button type="button" class="cmd is-blink" id="btnFirstGo"><span class="cur">▶</span>はじめる</button>
-      </div>
-
-      <!-- 登録完了ワンクッション -->
-      <div class="done-box hidden" id="panDone">
-        <div style="color:#38bdf8;font-weight:700;">トウロク カンリョウ！</div>
-        <div id="doneInfo"></div>
-        <button type="button" class="cmd is-blink" id="btnToQuest"><span class="cur">▶</span>解析クエストへ</button>
-      </div>
-
-      <!-- ログイン時ローディング -->
-      <div class="load-box hidden" id="panLoad">
-        <canvas id="loadCanvas" width="48" height="16"></canvas>
-        <div class="load-msg">ヨミコミチュウ...</div>
-      </div>
-    </div>
-    <div class="foot-brand">octagon system / RewritEx — analyze_race v1.2.1</div>
+<div id="octCommonHeader"></div>
+<div class="wrap">
+  <div class="r">
+    <label class="file-btn" id="fbtn"><span id="flbl">① 動画を選ぶ</span><input type="file" id="vi" style="display:none"></label>
+    <select id="ln"><option value="">レーン</option><option value="1L">1L</option><option value="2L">2L</option><option value="3L">3L</option><option value="4L">4L</option><option value="5L">5L</option><option value="6L">6L</option><option value="7L">7L</option><option value="8L">8L</option></select>
+    <select id="st"><option value="Fr">Fr</option><option value="Ba">Ba</option><option value="Fly">Fly</option><option value="Br">Br</option></select>
+    <span style="font-size:13px">目標(秒):</span><input type="number" step="0.01" id="tgS" placeholder="6.85" style="width:72px">
   </div>
-
-  <!-- ② TOP画面（解析クエスト） -->
-  <div class="screen hidden" id="topScreen">
-    <div class="top-wm"><canvas id="wmCanvas" width="16" height="16"></canvas></div>
-    <div class="top-head">
-      <div class="top-head-l">
-        <span class="top-badge">TOP</span>
-        <div>
-          <div class="app-sub" style="font-size:12px;">競泳・練習 動画解析ツール</div>
-          <div class="app-title">オクタゴンクエスト</div>
-        </div>
+  <div class="stg">
+    <video id="v" controls playsinline webkit-playsinline muted></video>
+    <div class="pd">
+      <button type="button" class="btn-3d" style="background:#0284c7" id="be">入水時<small>(指先)</small></button>
+      <button type="button" class="btn-3d" style="background:#0369a1" id="bs">スタート<small>(光/音)</small></button>
+      <div class="sp2" id="sp_t">
+        <button type="button" class="btn-3d" style="background:#374151" id="bk">-0.05秒</button>
+        <button type="button" class="btn-3d" style="background:#374151" id="fw">+0.05秒</button>
       </div>
-      <div class="top-stat"><span class="top-id" id="topId">OCT-0001</span><span id="topRem"></span></div>
-    </div>
-
-    <div class="top-main" id="topMain">
-      <div class="win95-box">
-        <div class="win95-bar">どのステージを解析しますか</div>
-        <div class="win95-body">
-          <button type="button" class="t-cmd is-blink" data-url="15sprint.html" data-lock="0"><span class="t-cmd-l"><span class="cur">▶</span>15m スプリント計測</span><span class="ico"></span></button>
-          <button type="button" class="t-cmd" data-url="25race.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>25m 短水路レース・練習計測</span><span class="ico">🔒</span></button>
-          <button type="button" class="t-cmd" data-url="50race.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>50m 長水路レース・練習計測</span><span class="ico">🔒</span></button>
-        </div>
-      </div>
-
-      <div class="win95-box">
-        <div class="win95-bar">Sync Note</div>
-        <div class="win95-body">
-          <button type="button" class="t-cmd" data-url="sync_note.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>つづきから（過去ログを見る）</span><span class="ico">🔒</span></button>
-          <div class="t-cmd is-off" aria-disabled="true"><span class="t-cmd-l"><span class="cur">▶</span>Rewrite Log</span></div>
-          <div class="t-cmd is-blank" aria-hidden="true"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- TOP出発時ローディング -->
-    <div class="load-box hidden" id="topLoad">
-      <canvas id="topLoadCanvas" width="48" height="16"></canvas>
-      <div class="load-msg">ヨミコミチュウ...</div>
-    </div>
-
-    <div class="top-foot">
-      <div class="foot-btns">
-        <button type="button" class="btn-out" id="btnLogout">ログアウト</button>
-        <button type="button" class="btn-out" id="btnQuit">冒険の書を消す</button>
-      </div>
-      <div class="foot-brand">octagon system / RewritEx — analyze_race v1.2.1</div>
+      <button type="button" class="btn-3d" style="background:#0d9488" id="bb">浮上時<small>(頭)</small></button>
+      <button type="button" class="btn-3d" style="background:#047857" id="bh">+0.5周</button>
+      <button type="button" class="btn-3d" style="background:#4b5563" id="slw">1.0x</button>
+      <button type="button" class="btn-3d" style="background:#6d28d9" id="bm12">12.5m通<small>(頭)</small></button>
+      <button type="button" class="btn-3d" style="background:#15803d" id="bk2">プル周数<small>(テンポ)</small></button>
+      <button type="button" class="btn-3d" style="background:#b91c1c" id="bg">15m到達<small>(頭)</small></button>
     </div>
   </div>
-
-  <!-- 別口申し込み案内モーダル -->
-  <div class="modal-bg hidden" id="lockModal">
-    <div class="win95-box modal-win">
-      <div class="win95-bar">🔒 鍵がかかっています</div>
-      <div class="win95-body">
-        <p class="modal-txt">体験枠では15m計測（月3回・ヒント表示）まで利用できます。25m・50m・Sync Noteの解錠は本登録（Lite / Standard）が必要です。</p>
-        <div class="m-btns">
-          <button type="button" class="m-btn" id="mClose">閉じる</button>
-          <a href="upgrade.html" class="m-btn is-pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">申し込みページへ</a>
-        </div>
-        <button type="button" class="m-btn" id="mTestUnlock" style="width:100%;margin-top:8px;font-size:11px;">開発テスト：解錠状態に切り替える</button>
-      </div>
-    </div>
+  <div class="tw">
+    <table><thead><tr><th>区間</th><th>入水</th><th>浮上</th><th>浮上距離</th><th>12.5m</th><th>15m到達</th><th>水中速度</th><th>12.5-15m</th><th>周数</th><th>SR</th><th>SL</th><th>平均速度</th></tr></thead><tbody id="tb"></tbody></table>
   </div>
+  <div class="tbl-note"><span>※枠タップで青枠選択 ➔ 上ボタン再押しで上書き修正可</span><span class="sel-badge" id="selInfo"></span></div>
+  <div class="box" id="rep">計測待機中</div>
+</div>
+<div id="sumOv" class="ov-bg" onclick="if(event.target===this)closeSum()">
+  <div class="sum-mdl">
+    <div class="sum-head"><div class="sum-title">データと気づきのまとめ</div><button type="button" class="btn-guide-close" onclick="closeSum()">×</button></div>
+    <div class="sum-body" id="sumText"></div>
+    <button type="button" class="btn-3d is-primary" style="width:100%" onclick="closeSum()">閉じる</button>
+  </div>
+</div>
+<div id="octCommonFooter"></div>
+<script src="common.js"></script>
 <script>
-(function () {
-  "use strict";
-  /* 完成ロゴ（丸い頭・目を1つ下げ・真ん中2本の脚が長いタコ＋八角形・左右対称16x16） */
-  const HALF = [
-    "00001111","00010000","00100022","01000222",
-    "10002222","10002322","10002222","10000222",
-    "10002022","10022022","10020022","01000022",
-    "00100000","00010000","00001111","00000000"
-  ];
-  /* ミルククラウン（中央抜き＋トゲの先端に水玉の球・16x16） */
-  const CROWN = [
-    "0000000000000000","0000000000000000","0022000000002200","0022002200002200",
-    "0001002200010000","0101000000100220","0221000000010220","0011001111001100",
-    "0001111111111000","0000111111110000","0000000000000000","0000000000000000",
-    "0000000000000000","0000000000000000","0000000000000000","0000000000000000"
-  ];
-  const PAL = { "1": "#38bdf8", "2": "#bae6fd", "3": "#070b14" };
-  function expandLogo() {
-    const g = [];
-    for (let y = 0; y < 16; y++) {
-      const h = HALF.at(y);
-      g.push(h + h.split("").reverse().join(""));
+const $=id=>document.getElementById(id),v=$('v');
+let C={s:null,ent:null,b:null,dm:null,m12:null,e:null,cyc:0},fin=false,selCell=null,spdIdx=0,curUrl='';
+const spds=[1.0,0.5,0.25],spdNames=['1.0x','0.5x','0.25x'];
+const keyNames={lt:'15m到達',ent:'入水',b:'浮上',dm:'浮上距離',m12:'12.5m',cyc:'周数'};
+
+function clearSel(){selCell=null;$('selInfo').textContent='';document.querySelectorAll('td input').forEach(e=>e.classList.remove('active-cell'));}
+document.addEventListener('pointerdown',e=>{if(selCell&&!e.target.closest('td input,.pd'))clearSel();});
+window.focusCell=(k,el)=>{selCell=k;document.querySelectorAll('td input').forEach(i=>i.classList.remove('active-cell'));el.classList.add('active-cell');$('selInfo').textContent=`選択中: [${keyNames[k]}]（上ボタン再押しで上書き可）`;};
+window.closeSum=()=>{$('sumOv').style.display='none';};
+function resetAll(){C={s:null,ent:null,b:null,dm:null,m12:null,e:null,cyc:0};fin=false;$('tgS').value='';clearSel();up();}
+window.clrRow=resetAll;
+
+window.ed=(k,val)=>{
+  let n=val===''?null:parseFloat(val);
+  if(n!=null&&Number.isNaN(n))n=null;
+  if(k==='lt'){if(n==null){C.e=null;fin=false;}else{if(C.s==null)C.s=0;C.e=C.s+n;if(n>0)fin=true;}}
+  else if(k==='cyc'){if(n==null)C.cyc=0;else{if(C.s==null)C.s=0;C.cyc=n;}}
+  else{if(C.s==null)C.s=0;C[k]=n;}
+  clearSel();up();
+};
+
+function applySel(k){
+  if(selCell!==k)return false;
+  let t=Math.max(0,v.currentTime-(C.s??0));
+  if(k==='lt'){if(C.s==null)C.s=0;C.e=C.s+t;fin=true;}
+  else if(k==='cyc'){C.cyc=(C.cyc||0)+1;up();document.querySelector('input[data-k="cyc"]')?.classList.add('active-cell');return true;}
+  else{if(C.s==null)C.s=0;C[k]=t;}
+  clearSel();up();return true;
+}
+
+$('vi').onchange=e=>{let f=e.target.files.item(0);if(!f)return;if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(f);v.src=curUrl;v.playbackRate=spds.at(spdIdx);$('flbl').textContent='① 動画変更';$('fbtn').classList.add('selected');resetAll();};
+$('slw').onclick=()=>{spdIdx=(spdIdx+1)%3;v.playbackRate=spds.at(spdIdx);$('slw').textContent=spdNames.at(spdIdx);$('slw').style.background=spdIdx?'#0284c7':'#4b5563';};
+$('bk').onclick=()=>{v.pause();v.currentTime=Math.max(0,v.currentTime-0.05);};
+$('fw').onclick=()=>{v.pause();v.currentTime+=0.05;};
+$('ln').onchange=up;$('st').onchange=up;$('tgS').onchange=up;
+
+$('bs').onclick=()=>{clearSel();C.s=v.currentTime;up();};
+$('be').onclick=()=>{if(!applySel('ent')){if(C.s==null)C.s=v.currentTime;C.ent=Math.max(0,v.currentTime-C.s);up();}};
+$('bb').onclick=()=>{if(!applySel('b')){if(C.s==null)C.s=v.currentTime;C.b=Math.max(0,v.currentTime-C.s);up();}};
+$('bm12').onclick=()=>{if(!applySel('m12')){if(C.s==null)C.s=v.currentTime;C.m12=Math.max(0,v.currentTime-C.s);up();}};
+$('bk2').onclick=()=>{if(!applySel('cyc')){if(C.s==null)C.s=v.currentTime;C.cyc=(C.cyc||0)+1;up();}};
+$('bh').onclick=()=>{if(selCell==='cyc'){C.cyc=(C.cyc||0)+0.5;clearSel();up();return;}if(C.s==null)C.s=v.currentTime;C.cyc=(C.cyc||0)+0.5;up();};
+$('bg').onclick=()=>{if(!applySel('lt')){if(fin)return;if(C.s==null)C.s=v.currentTime;C.e=v.currentTime;fin=true;up();}};
+
+function buildData(){
+  let sn=$('st').value,ln=$('ln').value,tg=parseFloat($('tgS').value)||0;
+  let lt=(C.e!=null&&C.s!=null&&(C.e-C.s)>0.1)?(C.e-C.s):null,entS=C.ent,bS=C.b,m12S=C.m12;
+  if(C.dm===12.5){if(m12S!=null)bS=C.b=m12S;else if(bS!=null)m12S=C.m12=bS;}
+  else if(C.dm===15){if(lt!=null)bS=C.b=lt;else if(bS!=null){lt=bS;if(C.s==null)C.s=0;C.e=C.s+bS;}}
+
+  let over15=C.dm!=null&&C.dm>15,cyc=C.cyc||0;
+  let eLt=lt!=null&&(lt<=0||lt>30),eEnt=entS!=null&&(entS<0||(lt!=null&&entS>lt));
+  let eB=bS!=null&&(bS<0||(entS!=null&&bS<entS)||(!over15&&lt!=null&&bS>lt)||(!over15&&m12S!=null&&bS>m12S));
+  let eDm=C.dm!=null&&(C.dm<0||(sn!=='Br'&&over15)),eM12=m12S!=null&&(m12S<=0||(lt!=null&&m12S>=lt)),eCyc=cyc<0;
+  let hasErr=Boolean(eLt||eEnt||eB||eDm||eM12||eCyc);
+
+  let wSpd=(C.dm>0&&bS>0)?C.dm/bS:null,seg25=(lt!=null&&m12S!=null&&(lt-m12S)>0)?lt-m12S:null;
+  let swimT=(!over15&&lt!=null&&bS!=null&&lt>bS)?lt-bS:(!over15?lt:null);
+  let sr=(cyc>0&&swimT!=null&&swimT>0.3)?(cyc/swimT)*60:null,sp=lt>0?15/lt:null;
+  let swDist=(C.dm!=null&&(15-C.dm)>0)?15-C.dm:null;
+  let swSpd=(!over15&&lt!=null&&bS!=null&&swDist!=null&&(lt-bS)>0.1)?swDist/(lt-bS):null;
+  let avgSpd=swSpd??sp,sl=(swDist!=null&&cyc>0)?swDist/cyc:((!over15&&sp!=null&&cyc>0)?15/cyc:null);
+
+  let fullText='',maskText='',headText=`【15m ${sn} 解析】`,hintText='テンポ・リズムともいい感じ',csvRow='';
+  if(lt!=null&&lt>0){
+    let tgTxt=tg>0?`（目標差 ${(lt-tg)>=0?'+':''}${(lt-tg).toFixed(2)}s）`:'';
+    let lines=[`${headText}${lt.toFixed(2)}s${tgTxt}`,`■ 0-15(${sn})${ln?`(${ln})`:''}：${lt.toFixed(2)}s（${sp.toFixed(2)} m/s）${sr?`｜SR ${sr.toFixed(1)}`:''}${sl?` / SL ${sl.toFixed(2)}m`:''}`];
+    let prev=null;
+    if(bS!=null&&C.dm!=null&&bS>0){
+      prev=wSpd;lines.push(`・0-${C.dm}m ：${bS.toFixed(2)}s（${wSpd.toFixed(2)} m/s｜水中）`);
+      if(!over15&&C.dm!==12.5&&swSpd!=null){let df=swSpd-prev;prev=swSpd;lines.push(`・${C.dm}-15m ：${(lt-bS).toFixed(2)}s（${swSpd.toFixed(2)} m/s｜${df>=0?'+':''}${df.toFixed(2)} m/s）`);}
     }
-    return g;
+    if(m12S!=null&&seg25!=null){let s25=2.5/seg25,dfTxt=prev!=null?`｜${(s25-prev)>=0?'+':''}${(s25-prev).toFixed(2)} m/s`:'';lines.push(`・12.5-15m ：${seg25.toFixed(2)}s（${s25.toFixed(2)} m/s${dfTxt}）`);}
+    fullText=lines.join('\n');
+    maskText=lines.map((l,i)=>i===0?headText:l.replace(/\S/g,'*')).join('\n');
+
+    if(wSpd!=null&&((swSpd!=null&&wSpd>swSpd+0.25)||wSpd>=2.10))hintText='スタート〜キックの勢いが光っています';
+    else if(seg25!=null&&sp!=null&&(2.5/seg25)>=sp-0.12)hintText='テンポと勢いが飛び抜けています';
+    else if(entS!=null&&entS<=0.90)hintText='反応よく流れに乗っています';
+    else if(swSpd!=null&&wSpd!=null&&swSpd>=wSpd-0.15)hintText='スイムへの接続がうまい';
+
+    csvRow=['15m','0-15m',sn,lt.toFixed(2),bS!=null?bS.toFixed(2):'',C.dm??'',entS!=null?entS.toFixed(2):'',m12S!=null?m12S.toFixed(2):'','',cyc||'',sr?sr.toFixed(1):'',sl?sl.toFixed(2):'',avgSpd?avgSpd.toFixed(2):''].join(',');
   }
-  function getPts(grid) {
-    const pts = [];
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        const c = grid.at(y).charAt(x);
-        if (c !== "0") pts.push({ x: x, y: y, c: PAL[c] });
-      }
-    }
-    return pts;
+  return {sn,ln,lt,entS,bS,m12S,cyc,wSpd,seg25,sr,sl,avgSpd,eLt,eEnt,eB,eDm,eM12,eCyc,hasErr,fullText,maskText,hintText,csvRow};
+}
+
+function up(){
+  let d=buildData(),isFree=window.OctCommon?.isFreePlan?.()||false;
+  const inp=(k,val,step,err)=>`<input type="number" step="${step}" data-k="${k}" class="${err?'err':''}" value="${val}" onfocus="focusCell('${k}',this)" onchange="ed('${k}',this.value)">`;
+  $('tb').innerHTML=`<tr><td><button type="button" class="del" onclick="clrRow()">×</button>0-15(${d.sn})${d.ln?`(${d.ln})`:''}</td><td>${inp('ent',d.entS!=null?d.entS.toFixed(2):'','0.01',d.eEnt)}<span class="unit">s</span></td><td>${inp('b',d.bS!=null?d.bS.toFixed(2):'','0.01',d.eB)}<span class="unit">s</span></td><td>${inp('dm',C.dm??'','0.1',d.eDm)}<span class="unit">m</span></td><td>${inp('m12',d.m12S!=null?d.m12S.toFixed(2):'','0.01',d.eM12)}<span class="unit">s</span></td><td>${inp('lt',d.lt!=null?d.lt.toFixed(2):'','0.01',d.eLt)}<span class="unit">s</span></td><td>${d.wSpd?d.wSpd.toFixed(2)+'m/s':'-'}</td><td>${d.seg25!=null?d.seg25.toFixed(2)+'s':'-'}</td><td>${inp('cyc',d.cyc||'','0.5',d.eCyc)}<span class="unit">周</span></td><td>${d.sr?d.sr.toFixed(1)+'回/分':'-'}</td><td>${d.sl?d.sl.toFixed(2)+'m':'-'}</td><td>${d.avgSpd?d.avgSpd.toFixed(2)+'m/s':'-'}</td></tr>`;
+  $('rep').textContent=!d.fullText?'計測待機中':(isFree?d.maskText:d.fullText);
+}
+
+window.OctAnalyzePage={
+  refresh:up,resetAll,
+  showModal:txt=>{$('sumText').textContent=txt;$('sumOv').style.display='flex';},
+  getExportData:opts=>{
+    let d=buildData();if(!d.fullText)return null;
+    let mm=opts?.memo||'';
+    if(opts?.isFree)return {hasErr:d.hasErr,modalText:`${d.maskText}\n\n【自分の気づき】\n${mm||'（未入力）'}\n\n【ヒント】※数値の傾向から自動表示される参考例\n${d.hintText}`,copyText:''};
+    let out=`${d.fullText}\n\n【自分の気づき】\n${mm||'（未入力）'}\n\n【ヒント】※数値の傾向から自動表示される参考例\n${d.hintText}\n\n【蓄積データ】\n${d.csvRow}\n\n--- octagon system / RewritEx — analyze_race 15m`;
+    return {distance:'15m',stroke:d.sn,lane:d.ln,csv:d.csvRow,summaryText:d.fullText,hintText:d.hintText,hasErr:d.hasErr,modalText:out,copyText:out};
   }
-
-  /* 約7.8秒の演出：ポツポツ ➔ 細かい雨ザーッ ➔ ポトン ➔ ミルククラウン ➔ バラバラ崩壊 ➔ タコロゴ完成 ➔ 背景化 */
-  function playLogoDrop() {
-    const cv = document.getElementById("logoCanvas");
-    const wrap = document.getElementById("logoWrap");
-    const head = document.getElementById("loginHead");
-    const menu = document.getElementById("menuTop");
-    if (!cv) return;
-    const ctx = cv.getContext("2d");
-    const crownPts = getPts(CROWN);
-    const logoPts = getPts(expandLogo());
-
-    const morph = [];
-    const maxLen = Math.max(crownPts.length, logoPts.length);
-    for (let i = 0; i < maxLen; i++) {
-      const sp = crownPts.at(i % crownPts.length);
-      const ep = logoPts.at(i % logoPts.length);
-      morph.push({ sx: sp.x, sy: sp.y, ex: ep.x, ey: ep.y, c: ep.c, dx: ((i * 7) % 13) - 6, dy: ((i * 5) % 11) - 5 });
-    }
-
-    const rain = [];
-    for (let i = 0; i < 24; i++) {
-      const fine = i >= 6;
-      rain.push({ x: (i * 5 + 2) % 14 + 1, y: -2, vy: fine ? 1.15 : 0.45, wait: fine ? 34 + (i - 6) * 2 : i * 6, fine: fine });
-    }
-    let step = 0, lastTs = 0, bigY = -3;
-
-    function frame(ts) {
-      if (ts - lastTs < 42) { requestAnimationFrame(frame); return; }
-      lastTs = ts;
-      ctx.clearRect(0, 0, 16, 16);
-
-      if (step < 72) {
-        ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
-        ctx.fillRect(2, 13, 12, 3);
-        for (let i = 0; i < rain.length; i++) {
-          const r = rain.at(i);
-          if (step < r.wait || r.done) continue;
-          r.y += r.vy;
-          ctx.fillStyle = r.fine ? "#7dd3fc" : "#38bdf8";
-          ctx.fillRect(r.x, Math.floor(r.y), 1, r.fine ? 2 : 1);
-          if (r.y >= 13) r.done = true;
-        }
-      } else if (step < 92) {
-        ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
-        ctx.fillRect(2, 13, 12, 3);
-        if (bigY < 12) bigY += 0.85;
-        ctx.fillStyle = "#bae6fd";
-        ctx.fillRect(7, Math.floor(bigY), 2, 2);
-      } else if (step < 130) {
-        for (let i = 0; i < crownPts.length; i++) {
-          const p = crownPts.at(i);
-          ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 1, 1);
-        }
-      } else if (step < 166) {
-        const t = (step - 130) / 36;
-        const scatter = Math.sin(t * Math.PI);
-        for (let i = 0; i < morph.length; i++) {
-          const m = morph.at(i);
-          const x = Math.round(m.sx + (m.ex - m.sx) * t + m.dx * scatter);
-          const y = Math.round(m.sy + (m.ey - m.sy) * t + m.dy * scatter);
-          if (x >= 0 && x < 16 && y >= 0 && y < 16) { ctx.fillStyle = m.c; ctx.fillRect(x, y, 1, 1); }
-        }
-      } else if (step < 185) {
-        for (let i = 0; i < logoPts.length; i++) {
-          const p = logoPts.at(i);
-          ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 1, 1);
-        }
-      } else {
-        for (let i = 0; i < logoPts.length; i++) {
-          const p = logoPts.at(i);
-          ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 1, 1);
-        }
-        wrap.classList.add("is-bg");
-        head.classList.remove("is-intro");
-        setTimeout(function () { menu.classList.remove("is-intro"); }, 450);
-        return;
-      }
-      step++;
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  }
-
-  function drawWatermark() {
-    const cv = document.getElementById("wmCanvas");
-    if (!cv) return;
-    const ctx = cv.getContext("2d");
-    const pts = getPts(expandLogo());
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts.at(i);
-      ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 1, 1);
-    }
-  }
-
-  function playOctoLoad(canvasId, onEnd) {
-    const cv = document.getElementById(canvasId);
-    const ctx = cv.getContext("2d");
-    const grid = expandLogo();
-    let tick = 0, last = 0;
-    function drawMini(ox, oy, bob, spin) {
-      for (let y = 2; y < 12; y++) {
-        for (let x = 3; x < 13; x++) {
-          const c = grid.at(y).charAt(x);
-          if (c === "0") continue;
-          if (y >= 8 && bob && (x + tick) % 2 === 0) continue;
-          const dx = spin ? (15 - x) : x;
-          ctx.fillStyle = PAL[c];
-          ctx.fillRect(ox + dx - 3, oy + y - 2 + (bob ? -1 : 0), 1, 1);
-        }
-      }
-    }
-    function frame(ts) {
-      if (ts - last < 135) { requestAnimationFrame(frame); return; }
-      last = ts;
-      ctx.clearRect(0, 0, 48, 16);
-      const bob = tick % 2 === 0;
-      if (tick < 6) {
-        drawMini(4 + tick * 2, 3, bob, false);
-      } else if (tick < 11) {
-        drawMini(6, 3, bob, false); drawMini(19, 3, !bob, false); drawMini(32, 3, bob, false);
-      } else {
-        const spin = tick % 2 === 1;
-        drawMini(6, 3, false, spin); drawMini(19, 3, true, !spin); drawMini(32, 3, false, spin);
-      }
-      tick++;
-      if (tick < 16) requestAnimationFrame(frame);
-      else onEnd();
-    }
-    requestAnimationFrame(frame);
-  }
-  const K = { AUTH: "oct_auth_v1", ID: "oct_active_id_v1", PLAN: "oct_plan_v1", REM: "oct_remain_v1", SWIM: "oct_swimmers_v1", FREE_YM: "oct_free_ym_v1", FREE_CNT: "oct_free_cnt_v1" };
-  const GAS_URL = "";
-  const loginScreen = document.getElementById("loginScreen");
-  const topScreen = document.getElementById("topScreen");
-  const menuTop = document.getElementById("menuTop");
-  const cmdCont = document.getElementById("cmdCont");
-  const cmdFirst = document.getElementById("cmdFirst");
-  const panCont = document.getElementById("panCont");
-  const panFirst = document.getElementById("panFirst");
-  const panDone = document.getElementById("panDone");
-  const panLoad = document.getElementById("panLoad");
-  const rowEmail = document.getElementById("rowEmail");
-  const rowPass = document.getElementById("rowPass");
-  const inEmail = document.getElementById("inEmail");
-  const inPass = document.getElementById("inPass");
-  const btnStart = document.getElementById("btnStart");
-  const loginErr = document.getElementById("loginErr");
-  const lockModal = document.getElementById("lockModal");
-
-  function getYm() {
-    const d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
-  }
-  function getFreeRemain() {
-    const ym = getYm();
-    if (localStorage.getItem(K.FREE_YM) !== ym) {
-      localStorage.setItem(K.FREE_YM, ym);
-      localStorage.setItem(K.FREE_CNT, "3");
-    }
-    return Math.max(0, parseInt(localStorage.getItem(K.FREE_CNT) || "3", 10));
-  }
-
-  function setContCur(t) {
-    rowEmail.classList.toggle("is-blink", t === "email");
-    rowPass.classList.toggle("is-blink", t === "pass");
-    btnStart.classList.toggle("is-blink", t === "start");
-  }
-  inEmail.onfocus = function () { setContCur("email"); };
-  inPass.onfocus = function () { setContCur("pass"); };
-  inEmail.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); inPass.focus(); } };
-  inPass.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); inPass.blur(); setContCur("start"); } };
-  inPass.onblur = function () { if (inEmail.value.trim() && inPass.value) setContCur("start"); };
-
-  const rRowName = document.getElementById("rRowName");
-  const rRowEmail = document.getElementById("rRowEmail");
-  const rRowPass = document.getElementById("rRowPass");
-  const regName = document.getElementById("regName");
-  const regEmail = document.getElementById("regEmail");
-  const regPass = document.getElementById("regPass");
-  const btnFirstGo = document.getElementById("btnFirstGo");
-
-  function setRegCur(t) {
-    rRowName.classList.toggle("is-blink", t === "name");
-    rRowEmail.classList.toggle("is-blink", t === "email");
-    rRowPass.classList.toggle("is-blink", t === "pass");
-    btnFirstGo.classList.toggle("is-blink", t === "go");
-  }
-  regName.onfocus = function () { setRegCur("name"); };
-  regEmail.onfocus = function () { setRegCur("email"); };
-  regPass.onfocus = function () { setRegCur("pass"); };
-  regName.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); regEmail.focus(); } };
-  regEmail.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); regPass.focus(); } };
-  regPass.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); regPass.blur(); setRegCur("go"); } };
-  regPass.onblur = function () { if (regName.value.trim() && regEmail.value.trim() && regPass.value) setRegCur("go"); };
-
-  async function sha256(str) {
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
-    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
-  }
-
-  function showTop() {
-    document.getElementById("logoWrap").classList.add("hidden");
-    loginScreen.classList.add("hidden");
-    topScreen.classList.remove("hidden");
-    drawWatermark();
-    const plan = localStorage.getItem(K.PLAN) || "free";
-    document.getElementById("topId").textContent = localStorage.getItem(K.ID) || "OCT-0001";
-    if (plan === "free") document.getElementById("topRem").textContent = "今月残" + getFreeRemain() + "回";
-    else if (plan === "lite") document.getElementById("topRem").textContent = "残" + (localStorage.getItem(K.REM) || "0") + "回";
-    else document.getElementById("topRem").textContent = "";
-
-    const locks = document.querySelectorAll(".t-cmd[data-lock='1']");
-    for (let i = 0; i < locks.length; i++) {
-      const btn = locks.item(i);
-      const isLock = plan === "free";
-      btn.classList.toggle("is-lock", isLock);
-      btn.querySelector(".ico").textContent = isLock ? "🔒" : "";
-    }
-  }
-
-  function saveAccount(data) {
-    localStorage.setItem(K.AUTH, JSON.stringify({ loggedIn: true, email: data.email || "", name: data.name || "" }));
-    if (!localStorage.getItem(K.SWIM)) localStorage.setItem(K.SWIM, JSON.stringify(data.swimmers || [{ id: "OCT-0001" }, { id: "OCT-0002" }, { id: "OCT-0003" }]));
-    if (!localStorage.getItem(K.ID)) localStorage.setItem(K.ID, data.activeId || "OCT-0001");
-    localStorage.setItem(K.PLAN, data.plan || "free");
-    if (data.plan === "lite") localStorage.setItem(K.REM, String(data.remain !== undefined ? data.remain : 7));
-  }
-
-  function loadAndShow(afterFn) {
-    menuTop.classList.add("hidden"); panCont.classList.add("hidden"); panFirst.classList.add("hidden");
-    panLoad.classList.remove("hidden");
-    playOctoLoad("loadCanvas", function () { panLoad.classList.add("hidden"); afterFn(); });
-  }
-  cmdCont.onclick = function () {
-    cmdCont.classList.remove("is-blink"); cmdCont.classList.add("is-lit");
-    cmdFirst.classList.remove("is-lit", "is-blink");
-    panFirst.classList.add("hidden"); panCont.classList.remove("hidden");
-    inEmail.focus();
-  };
-  cmdFirst.onclick = function () {
-    cmdFirst.classList.remove("is-blink"); cmdFirst.classList.add("is-lit");
-    cmdCont.classList.remove("is-lit", "is-blink");
-    panCont.classList.add("hidden"); panFirst.classList.remove("hidden");
-  };
-
-  const subTut = document.getElementById("subTut");
-  const subReg = document.getElementById("subReg");
-  const boxReg = document.getElementById("boxReg");
-  let firstMode = "tut";
-
-  subTut.onclick = function () {
-    firstMode = "tut";
-    subTut.classList.add("is-blink"); subReg.classList.remove("is-blink");
-    boxReg.classList.add("hidden"); btnFirstGo.classList.add("is-blink");
-  };
-  subReg.onclick = function () {
-    firstMode = "reg";
-    subReg.classList.add("is-blink"); subTut.classList.remove("is-blink");
-    boxReg.classList.remove("hidden"); btnFirstGo.classList.remove("is-blink");
-    regName.focus();
-  };
-
-  btnStart.onclick = async function () {
-    loginErr.classList.add("hidden");
-    const email = inEmail.value.trim();
-    const pass = inPass.value;
-    if (!email || !pass) { loginErr.textContent = "メールアドレスと合言葉を入力してください。"; loginErr.classList.remove("hidden"); return; }
-    if (!GAS_URL) {
-      saveAccount({ email: email, plan: localStorage.getItem(K.PLAN) || "free" });
-      loadAndShow(showTop);
-      return;
-    }
-    try {
-      const hash = await sha256(pass);
-      const res = await fetch(GAS_URL, { method: "POST", body: JSON.stringify({ action: "login", email: email, pass_hash: hash }) });
-      const data = await res.json();
-      if (!data.ok) { loginErr.textContent = data.message || "ログインできませんでした。"; loginErr.classList.remove("hidden"); return; }
-      saveAccount(data); loadAndShow(showTop);
-    } catch (e) { loginErr.textContent = "通信エラーが発生しました。"; loginErr.classList.remove("hidden"); }
-  };
-
-  btnFirstGo.onclick = function () {
-    if (firstMode === "tut") { location.href = "tutorial.html"; return; }
-    const name = regName.value.trim();
-    const email = regEmail.value.trim();
-    const pass = regPass.value;
-    if (!name || !email || !pass) { alert("お名前・メールアドレス・合言葉をすべて入力してください。"); return; }
-    saveAccount({ name: name, email: email, plan: "free" });
-    loadAndShow(function () {
-      document.getElementById("doneInfo").innerHTML = "お名前：" + name + " 様<br>選手ID：" + (localStorage.getItem(K.ID) || "OCT-0001") + "<br>体験枠：15m計測（今月あと" + getFreeRemain() + "回）";
-      panDone.classList.remove("hidden");
-    });
-  };
-  document.getElementById("btnToQuest").onclick = showTop;
-
-  const tCmds = document.querySelectorAll(".t-cmd[data-url]");
-  for (let i = 0; i < tCmds.length; i++) {
-    const btn = tCmds.item(i);
-    btn.onclick = function () {
-      const plan = localStorage.getItem(K.PLAN) || "free";
-      if (plan === "free" && btn.getAttribute("data-lock") === "1") { lockModal.classList.remove("hidden"); return; }
-      const isBlink = btn.classList.contains("is-blink");
-      const isLit = btn.classList.contains("is-lit");
-      if (!isBlink && !isLit) {
-        for (let j = 0; j < tCmds.length; j++) tCmds.item(j).classList.remove("is-blink", "is-lit");
-        btn.classList.add("is-blink");
-        return;
-      }
-      if (isBlink) {
-        btn.classList.remove("is-blink");
-        btn.classList.add("is-lit");
-        return;
-      }
-      if (plan === "free" && btn.getAttribute("data-url") === "15sprint.html" && getFreeRemain() <= 0) {
-        alert("今月の体験枠（3回）を使い切りました。来月1日にリセットされます。");
-        return;
-      }
-      const url = btn.getAttribute("data-url");
-      document.getElementById("topMain").classList.add("hidden");
-      document.getElementById("topLoad").classList.remove("hidden");
-      playOctoLoad("topLoadCanvas", function () { location.href = url; });
-    };
-  }
-
-  document.getElementById("mClose").onclick = function () { lockModal.classList.add("hidden"); };
-  document.getElementById("mTestUnlock").onclick = function () {
-    localStorage.setItem(K.PLAN, "lite"); localStorage.setItem(K.REM, "7");
-    lockModal.classList.add("hidden"); showTop();
-  };
-  document.getElementById("btnLogout").onclick = function () { localStorage.removeItem(K.AUTH); location.reload(); };
-  document.getElementById("btnQuit").onclick = function () {
-    if (!confirm("冒険の書（端末内の登録・ログデータ）を消去して退会しますか？")) return;
-    localStorage.clear(); location.reload();
-  };
-
-  if (localStorage.getItem(K.AUTH)) { showTop(); } else { playLogoDrop(); }
-})();
+};
+up();
 </script>
 </body>
 </html>
