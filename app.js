@@ -40,7 +40,10 @@
   }
 
   function showTop() {
-    $("logoWrap").classList.add("hidden"); $("loginScreen").classList.add("hidden"); $("topScreen").classList.remove("hidden");
+    $("loadOv").classList.add("hidden");
+    $("logoWrap").classList.add("hidden");
+    $("loginScreen").classList.add("hidden");
+    $("topScreen").classList.remove("hidden");
     window.OctIntro.drawWatermark();
     const plan = localStorage.getItem(K.PLAN) || "free";
     $("topId").textContent = localStorage.getItem(K.ID) || "OCT-0001";
@@ -50,12 +53,6 @@
       btn.classList.toggle("is-lock", isLock);
       btn.querySelector(".ico").textContent = isLock ? "🔒" : "";
     });
-  }
-
-  function loadAndShow(afterFn) {
-    ["menuTop", "panCont", "panFirst"].forEach(id => $(id).classList.add("hidden"));
-    $("panLoad").classList.remove("hidden");
-    window.OctIntro.playOctoLoad("loadCanvas", () => { $("panLoad").classList.add("hidden"); afterFn(); });
   }
 
   $("cmdCont").onclick = () => {
@@ -86,12 +83,12 @@
     $("loginErr").classList.add("hidden");
     const email = $("inEmail").value.trim(), pass = $("inPass").value;
     if (!email || !pass) { $("loginErr").textContent = "メールアドレスと合言葉を入力してください。"; $("loginErr").classList.remove("hidden"); return; }
-    if (!GAS_URL) { saveAccount({ email, plan: localStorage.getItem(K.PLAN) || "free" }); loadAndShow(showTop); return; }
+    if (!GAS_URL) { saveAccount({ email, plan: localStorage.getItem(K.PLAN) || "free" }); window.OctIntro.playOctoLoad(false, showTop); return; }
     try {
       const res = await fetch(GAS_URL, { method: "POST", body: JSON.stringify({ action: "login", email, pass_hash: await sha256(pass) }) });
       const data = await res.json();
       if (!data.ok) { $("loginErr").textContent = data.message || "ログインできませんでした。"; $("loginErr").classList.remove("hidden"); return; }
-      saveAccount(data); loadAndShow(showTop);
+      saveAccount(data); window.OctIntro.playOctoLoad(false, showTop);
     } catch { $("loginErr").textContent = "通信エラーが発生しました。"; $("loginErr").classList.remove("hidden"); }
   };
 
@@ -100,7 +97,9 @@
     const name = $("regName").value.trim(), email = $("regEmail").value.trim(), pass = $("regPass").value;
     if (!name || !email || !pass) { alert("お名前・メールアドレス・合言葉をすべて入力してください。"); return; }
     saveAccount({ name, email, plan: "free" });
-    loadAndShow(() => {
+    window.OctIntro.playOctoLoad(false, () => {
+      $("loadOv").classList.add("hidden");
+      ["menuTop", "panCont", "panFirst"].forEach(id => $(id).classList.add("hidden"));
       $("doneInfo").innerHTML = `お名前：${name} 様<br>選手ID：${localStorage.getItem(K.ID) || "OCT-0001"}<br>体験枠：15m計測（今月あと${getFreeRemain()}回）`;
       $("panDone").classList.remove("hidden");
     });
@@ -118,8 +117,7 @@
       }
       if (btn.classList.contains("is-blink")) { btn.classList.remove("is-blink"); btn.classList.add("is-lit"); return; }
       if (plan === "free" && url === "15sprint.html" && getFreeRemain() <= 0) { alert("今月の体験枠（3回）を使い切りました。来月1日にリセットされます。"); return; }
-      $("topMain").classList.add("hidden"); $("topLoad").classList.remove("hidden");
-      window.OctIntro.playOctoLoad("topLoadCanvas", () => { location.href = url; });
+      window.OctIntro.playOctoLoad(true, () => { location.href = url; });
     };
   });
 
@@ -128,5 +126,6 @@
   $("btnLogout").onclick = () => { localStorage.removeItem(K.AUTH); location.reload(); };
   $("btnQuit").onclick = () => { if (confirm("冒険の書（端末内の登録・ログデータ）を消去して退会しますか？")) { localStorage.clear(); location.reload(); } };
 
+  window.addEventListener("pageshow", () => { $("loadOv").classList.add("hidden"); });
   if (localStorage.getItem(K.AUTH)) showTop(); else window.OctIntro.playLogoDrop();
 })();
