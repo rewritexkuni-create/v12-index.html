@@ -157,7 +157,7 @@ function buildData(){
   let swSpd=(!over15&&lt!=null&&bS!=null&&swDist!=null&&(lt-bS)>0.1)?swDist/(lt-bS):null;
   let avgSpd=swSpd??sp,sl=(swDist!=null&&cyc>0)?swDist/cyc:((!over15&&sp!=null&&cyc>0)?15/cyc:null);
 
-  let fullText='',headText=`【15m ${sn} 解析】`,hintText='テンポ・リズムともいい感じ',csvRow='';
+  let fullText='',maskText='',headText=`【15m ${sn} 解析】`,hintText='テンポ・リズムともいい感じ',csvRow='';
   if(lt!=null&&lt>0){
     let tgTxt=tg>0?`（目標差 ${(lt-tg)>=0?'+':''}${(lt-tg).toFixed(2)}s）`:'';
     let lines=[`${headText}${lt.toFixed(2)}s${tgTxt}`,`■ 0-15(${sn})${ln?`(${ln})`:''}：${lt.toFixed(2)}s（${sp.toFixed(2)} m/s）${sr?`｜SR ${sr.toFixed(1)}`:''}${sl?` / SL ${sl.toFixed(2)}m`:''}`];
@@ -168,6 +168,7 @@ function buildData(){
     }
     if(m12S!=null&&seg25!=null){let s25=2.5/seg25,dfTxt=prev!=null?`｜${(s25-prev)>=0?'+':''}${(s25-prev).toFixed(2)} m/s`:'';lines.push(`・12.5-15m ：${seg25.toFixed(2)}s（${s25.toFixed(2)} m/s${dfTxt}）`);}
     fullText=lines.join('\n');
+    maskText=lines.map((l,i)=>i===0?headText:l.replace(/\S/g,'*')).join('\n');
 
     if(wSpd!=null&&((swSpd!=null&&wSpd>swSpd+0.25)||wSpd>=2.10))hintText='スタート〜キックの勢いが光っています';
     else if(seg25!=null&&sp!=null&&(2.5/seg25)>=sp-0.12)hintText='テンポと勢いが飛び抜けています';
@@ -176,14 +177,14 @@ function buildData(){
 
     csvRow=['15m','0-15m',sn,lt.toFixed(2),bS!=null?bS.toFixed(2):'',C.dm??'',entS!=null?entS.toFixed(2):'',m12S!=null?m12S.toFixed(2):'','',cyc||'',sr?sr.toFixed(1):'',sl?sl.toFixed(2):'',avgSpd?avgSpd.toFixed(2):''].join(',');
   }
-  return {sn,ln,lt,entS,bS,m12S,cyc,wSpd,seg25,sr,sl,avgSpd,eLt,eEnt,eB,eDm,eM12,eCyc,hasErr,headText,fullText,hintText,csvRow};
+  return {sn,ln,lt,entS,bS,m12S,cyc,wSpd,seg25,sr,sl,avgSpd,eLt,eEnt,eB,eDm,eM12,eCyc,hasErr,fullText,maskText,hintText,csvRow};
 }
 
 function up(){
   let d=buildData(),isFree=window.OctCommon?.isFreePlan?.()||false;
   const inp=(k,val,step,err)=>`<input type="number" step="${step}" data-k="${k}" class="${err?'err':''}" value="${val}" onfocus="focusCell('${k}',this)" onchange="ed('${k}',this.value)">`;
   $('tb').innerHTML=`<tr><td><button type="button" class="del" onclick="clrRow()">×</button>0-15(${d.sn})${d.ln?`(${d.ln})`:''}</td><td>${inp('ent',d.entS!=null?d.entS.toFixed(2):'','0.01',d.eEnt)}<span class="unit">s</span></td><td>${inp('b',d.bS!=null?d.bS.toFixed(2):'','0.01',d.eB)}<span class="unit">s</span></td><td>${inp('dm',C.dm??'','0.1',d.eDm)}<span class="unit">m</span></td><td>${inp('m12',d.m12S!=null?d.m12S.toFixed(2):'','0.01',d.eM12)}<span class="unit">s</span></td><td>${inp('lt',d.lt!=null?d.lt.toFixed(2):'','0.01',d.eLt)}<span class="unit">s</span></td><td>${d.wSpd?d.wSpd.toFixed(2)+'m/s':'-'}</td><td>${d.seg25!=null?d.seg25.toFixed(2)+'s':'-'}</td><td>${inp('cyc',d.cyc||'','0.5',d.eCyc)}<span class="unit">周</span></td><td>${d.sr?d.sr.toFixed(1)+'回/分':'-'}</td><td>${d.sl?d.sl.toFixed(2)+'m':'-'}</td><td>${d.avgSpd?d.avgSpd.toFixed(2)+'m/s':'-'}</td></tr>`;
-  $('rep').textContent=!d.fullText?'計測待機中':(isFree?`${d.headText}\n***`:d.fullText);
+  $('rep').textContent=!d.fullText?'計測待機中':(isFree?d.maskText:d.fullText);
 }
 
 window.OctAnalyzePage={
@@ -192,7 +193,7 @@ window.OctAnalyzePage={
   getExportData:opts=>{
     let d=buildData();if(!d.fullText)return null;
     let mm=opts?.memo||'';
-    if(opts?.isFree)return {hasErr:d.hasErr,modalText:`${d.headText}\n***\n\n【自分の気づき】\n${mm||'（未入力）'}\n\n【ヒント】※数値の傾向から自動表示される参考例\n${d.hintText}`,copyText:''};
+    if(opts?.isFree)return {hasErr:d.hasErr,modalText:`${d.maskText}\n\n【自分の気づき】\n${mm||'（未入力）'}\n\n【ヒント】※数値の傾向から自動表示される参考例\n${d.hintText}`,copyText:''};
     let out=`${d.fullText}\n\n【自分の気づき】\n${mm||'（未入力）'}\n\n【ヒント】※数値の傾向から自動表示される参考例\n${d.hintText}\n\n【蓄積データ】\n${d.csvRow}\n\n--- octagon system / RewritEx — analyze_race 15m`;
     return {distance:'15m',stroke:d.sn,lane:d.ln,csv:d.csvRow,summaryText:d.fullText,hintText:d.hintText,hasErr:d.hasErr,modalText:out,copyText:out};
   }
