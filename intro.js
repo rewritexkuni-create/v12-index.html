@@ -3,7 +3,7 @@
   "use strict";
   const PAL = { "1": "#38bdf8", "2": "#bae6fd", "3": "#070b14" };
 
-  /* 32x32 座標生成：繊細なミルククラウン（細いスジの先端に丸い球が浮かぶ） */
+  /* 32x32 座標生成：繊細なミルククラウン（左右8本の細いスジ＋先端に丸い水玉） */
   function getCrownPts() {
     const pts = [];
     function put(x, y, c) { pts.push({ x: x, y: y, c: PAL[c] }); }
@@ -29,37 +29,37 @@
     return pts;
   }
 
-  /* 32x32 座標生成：丸い頭＋目を1つ下げ＋真ん中2本の脚が細長いタコ＋八角形 */
+  /* 1番最初の可愛いタコ（16x16）ベース＋真ん中2本の脚を自然に長くしたロゴ */
+  const LOGO_HALF = [
+    "00001111","00010000","00100000","01000222",
+    "10002222","10022222","10022322","10022322",
+    "10022222","10002222","10020220","10202020",
+    "01020020","00100020","00010000","00001111"
+  ];
   function getLogoPts() {
     const pts = [];
-    function put(x, y, c) { pts.push({ x: x, y: y, c: PAL[c] }); }
-    for (let i = 0; i < 12; i++) { put(10 + i, 2, "1"); put(10 + i, 29, "1"); }
-    for (let i = 0; i < 8; i++) {
-      put(9 - i, 3 + i, "1"); put(22 + i, 3 + i, "1");
-      put(9 - i, 28 - i, "1"); put(22 + i, 28 - i, "1");
+    for (let y = 0; y < 16; y++) {
+      const h = LOGO_HALF.at(y);
+      const row = h + h.split("").reverse().join("");
+      for (let x = 0; x < 16; x++) {
+        const c = row.charAt(x);
+        if (c === "0") continue;
+        for (let dy = 0; dy < 2; dy++) {
+          for (let dx = 0; dx < 2; dx++) {
+            pts.push({ x: x * 2 + dx, y: y * 2 + dy, c: PAL[c] });
+          }
+        }
+      }
     }
-    for (let i = 0; i < 10; i++) { put(2, 11 + i, "1"); put(29, 11 + i, "1"); }
-
-    for (let y = 6; y <= 17; y++) {
-      const hw = y === 6 ? 3 : (y === 7 ? 5 : (y <= 15 ? 6 : 5));
-      for (let x = 16 - hw; x < 16 + hw; x++) put(x, y, "2");
-    }
-    pts.forEach(function (p) {
-      if ((p.y === 13 || p.y === 14) && (p.x === 12 || p.x === 13 || p.x === 18 || p.x === 19)) p.c = PAL["3"];
-    });
-    for (let y = 18; y <= 21; y++) { put(9, y, "2"); put(22, y, "2"); }
-    for (let y = 18; y <= 23; y++) { put(11, y, "2"); put(20, y, "2"); }
-    for (let y = 18; y <= 26; y++) { put(14, y, "2"); put(17, y, "2"); }
     return pts;
   }
 
-  /* 最初に好評だった可愛いミニタコ（16x16） */
+  /* ローディング用の可愛いミニタコ（16x16） */
   const MINI_HALF = [
     "00000222","00002222","00022222","00022322",
     "00022322","00022222","00002222","00020220",
     "00202020","00020202"
   ];
-
   function playLogoDrop() {
     const cv = document.getElementById("logoCanvas");
     const wrap = document.getElementById("logoWrap");
