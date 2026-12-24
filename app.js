@@ -106,16 +106,17 @@
   };
   $("btnToQuest").onclick = showTop;
 
+  /* TOP画面：1回目タップで点灯（確定） ➔ 2回目タップでローディング＆移動 */
   const tCmds = document.querySelectorAll(".t-cmd[data-url]");
   tCmds.forEach(btn => {
     btn.onclick = () => {
       const plan = localStorage.getItem(K.PLAN) || "free", url = btn.getAttribute("data-url");
       if (plan === "free" && btn.getAttribute("data-lock") === "1") { $("lockModal").classList.remove("hidden"); return; }
-      if (!btn.classList.contains("is-blink") && !btn.classList.contains("is-lit")) {
+      if (!btn.classList.contains("is-lit")) {
         tCmds.forEach(b => b.classList.remove("is-blink", "is-lit"));
-        btn.classList.add("is-blink"); return;
+        btn.classList.add("is-lit");
+        return;
       }
-      if (btn.classList.contains("is-blink")) { btn.classList.remove("is-blink"); btn.classList.add("is-lit"); return; }
       if (plan === "free" && url === "15sprint.html" && getFreeRemain() <= 0) { alert("今月の体験枠（3回）を使い切りました。来月1日にリセットされます。"); return; }
       window.OctIntro.playOctoLoad(true, () => { location.href = url; });
     };
