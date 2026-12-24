@@ -11,20 +11,25 @@
     for (let x = 6; x <= 25; x++) put(x, 22, "1");
     for (let x = 8; x <= 23; x++) put(x, 23, "1");
     for (let x = 11; x <= 20; x++) put(x, 20, "1");
-        const stems = [, [26, 21, 26, 13],
-, [23, 21, 24, 10],
-, [20, 20, 21, 12],
-, [18, 20, 19, 14]
+    const stems = [
+      { sx: 5, sy: 21, ex: 4, ey: 13 },
+      { sx: 26, sy: 21, ex: 26, ey: 13 },
+      { sx: 8, sy: 21, ex: 6, ey: 10 },
+      { sx: 23, sy: 21, ex: 24, ey: 10 },
+      { sx: 11, sy: 20, ex: 10, ey: 12 },
+      { sx: 20, sy: 20, ex: 21, ey: 12 },
+      { sx: 13, sy: 20, ex: 12, ey: 14 },
+      { sx: 18, sy: 20, ex: 19, ey: 14 }
     ];
     for (let i = 0; i < stems.length; i++) {
       const s = stems.at(i);
-      const steps = Math.abs(s.at(3) - s.at(1));
+      const steps = Math.abs(s.ey - s.sy);
       for (let t = 0; t <= steps; t++) {
-        const x = Math.round(s.at(0) + (s.at(2) - s.at(0)) * (t / steps));
-        const y = s.at(1) - t;
+        const x = Math.round(s.sx + (s.ex - s.sx) * (t / steps));
+        const y = s.sy - t;
         put(x, y, "1");
       }
-      ball(s.at(2), s.at(3) - 2);
+      ball(s.ex, s.ey - 2);
     }
     return pts;
   }
