@@ -1,4 +1,4 @@
-/* octagon system / RewritEx — analyze_race v1.2 (common.js) */
+/* octagon system / RewritEx — analyze_race v1.2.1 (common.js) */
 (function () {
   "use strict";
   const K = {
@@ -10,8 +10,18 @@
     FREE_YM: "oct_free_ym_v1",
     FREE_CNT: "oct_free_cnt_v1",
     LOGS: "oct_logs_v1",
-    DRAFT: "oct_draft_sync_v1"
+    DRAFT: "oct_draft_sync_v1",
+    BOOT: "oct_boot_v1"
   };
+
+  function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function lsSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+  function ssGet(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+  function ssSet(key, val) { try { sessionStorage.setItem(key, val); } catch (e) {} }
+  function parseJson(raw, fallback) {
+    if (!raw) return fallback;
+    try { return JSON.parse(raw); } catch (e) { return fallback; }
+  }
 
   function getCurrentYM() {
     const d = new Date();
@@ -21,7 +31,7 @@
   }
 
   function getPlan() {
-    return localStorage.getItem(K.PLAN) || "free";
+    return lsGet(K.PLAN) || "free";
   }
 
   function isFreePlan() {
@@ -29,43 +39,43 @@
   }
 
   function initStorage() {
-    if (!localStorage.getItem(K.SWIM)) {
-      localStorage.setItem(K.SWIM, JSON.stringify([{ id: "OCT-0001" }, { id: "OCT-0002" }, { id: "OCT-0003" }]));
+    if (!lsGet(K.SWIM)) {
+      lsSet(K.SWIM, JSON.stringify([{ id: "OCT-0001" }, { id: "OCT-0002" }, { id: "OCT-0003" }]));
     }
-    if (!localStorage.getItem(K.ID)) localStorage.setItem(K.ID, "OCT-0001");
-    if (!localStorage.getItem(K.PLAN)) localStorage.setItem(K.PLAN, "free");
+    if (!lsGet(K.ID)) lsSet(K.ID, "OCT-0001");
+    if (!lsGet(K.PLAN)) lsSet(K.PLAN, "free");
 
-    if (getPlan() === "lite" && localStorage.getItem(K.REM) === null) {
-      localStorage.setItem(K.REM, "7");
+    if (getPlan() === "lite" && lsGet(K.REM) === null) {
+      lsSet(K.REM, "7");
     }
 
     const ym = getCurrentYM();
-    if (localStorage.getItem(K.FREE_YM) !== ym) {
-      localStorage.setItem(K.FREE_YM, ym);
-      localStorage.setItem(K.FREE_CNT, "3");
+    if (lsGet(K.FREE_YM) !== ym) {
+      lsSet(K.FREE_YM, ym);
+      lsSet(K.FREE_CNT, "3");
     }
   }
-
   function getRemainText() {
     const plan = getPlan();
     if (plan === "free") {
-      const cnt = Math.max(0, parseInt(localStorage.getItem(K.FREE_CNT) || "0", 10));
+      const cnt = Math.max(0, parseInt(lsGet(K.FREE_CNT) || "0", 10));
       return "今月残" + cnt + "回";
     }
     if (plan === "lite") {
-      const rem = Math.max(0, parseInt(localStorage.getItem(K.REM) || "0", 10));
+      const rem = Math.max(0, parseInt(lsGet(K.REM) || "0", 10));
       return "残" + rem + "回";
     }
     return "";
   }
+
   function renderHeader() {
     const el = document.getElementById("octCommonHeader");
     if (!el) return;
-    const list = JSON.parse(localStorage.getItem(K.SWIM) || "[]").slice(0, 3);
-    const cur = localStorage.getItem(K.ID) || "OCT-0001";
+    const list = parseJson(lsGet(K.SWIM), []).slice(0, 3);
+    const cur = lsGet(K.ID) || "OCT-0001";
     let opts = "";
     for (let i = 0; i < list.length; i++) {
-      const id = list.at(i).id;
+      const id = list[i] && list[i].id ? list[i].id : "OCT-000" + (i + 1);
       opts += '<option value="' + id + '"' + (id === cur ? " selected" : "") + ">" + id + "</option>";
     }
     el.innerHTML =
@@ -76,14 +86,14 @@
       '</div><a href="index.html" class="btn-top-link">TOPへ</a></header>' +
       '<div class="guide-overlay" id="octGuideBox"><div class="guide-title">操作ガイド</div><ul class="guide-list">' +
       "<li>動画を読み込み、通過ラインやストロークのタイミングでボタンを押して計測します。</li>" +
-      "<li>枠タップで青枠選択 ➔ 上ボタン再押し上書き、または直接タップで数値修正できます。</li>" +
+      "<li>枠タップで青枠選択 ➔ 上ボタン再押し上書き、またはダブルタップで数値修正できます。</li>" +
       "<li>画面下の「データと気づきをまとめる」で出力します。</li>" +
       '</ul><div class="guide-close-row"><button type="button" class="btn-guide-close" id="octGuideClose">閉じる</button></div></div>';
 
     const box = document.getElementById("octGuideBox");
     document.getElementById("octGuideBtn").onclick = function () { box.classList.toggle("is-open"); };
     document.getElementById("octGuideClose").onclick = function () { box.classList.remove("is-open"); };
-    document.getElementById("octIdSel").onchange = function (e) { localStorage.setItem(K.ID, e.target.value); };
+    document.getElementById("octIdSel").onchange = function (e) { lsSet(K.ID, e.target.value); };
   }
 
   function renderFooter() {
@@ -100,7 +110,7 @@
       "<div>※1 時間は秒（s）、距離はメートル（m）、速度は秒速（m/s）です。数値欄をタップして修正できます。</div>" +
       "<div>※2 撮影位置や画角・角度により誤差が生じるため、計測値は参考値としてご活用ください。</div>" +
       "<div>※3 ヒントや数値傾向は一般的な参考例です。目的に合わせてご判断ください。</div></div>" +
-      '<div class="footer-brand">octagon system / RewritEx — analyze_race v1.2</div></footer>';
+      '<div class="footer-brand">octagon system / RewritEx — analyze_race v1.2.1</div></footer>';
 
     const saveBtn = document.getElementById("octSaveBtn");
     const memo = document.getElementById("octMemo");
@@ -110,8 +120,8 @@
       const plan = getPlan();
       const freeMode = plan === "free";
       const liteMode = plan === "lite";
-      const fCnt = parseInt(localStorage.getItem(K.FREE_CNT) || "0", 10);
-      const rem = parseInt(localStorage.getItem(K.REM) || "0", 10);
+      const fCnt = parseInt(lsGet(K.FREE_CNT) || "0", 10);
+      const rem = parseInt(lsGet(K.REM) || "0", 10);
 
       if (freeMode && fCnt <= 0) { alert("今月の体験枠（3回）は終了しました。"); return; }
       if (liteMode && rem <= 0) { alert("残回数が0回です。"); return; }
@@ -127,24 +137,24 @@
       if (freeMode) {
         const nextF = Math.max(0, fCnt - 1);
         if (!confirm("体験枠を1回消費してまとめますか？（今月残" + fCnt + "回 → " + nextF + "回）")) return;
-        localStorage.setItem(K.FREE_CNT, String(nextF));
+        lsSet(K.FREE_CNT, String(nextF));
         document.getElementById("octRem").textContent = getRemainText();
       } else if (liteMode) {
         const nextR = Math.max(0, rem - 1);
         if (!confirm("残回数を1回消費して保存しますか？（残" + rem + "回 → " + nextR + "回）")) return;
-        localStorage.setItem(K.REM, String(nextR));
+        lsSet(K.REM, String(nextR));
         document.getElementById("octRem").textContent = getRemainText();
       }
 
       if (!freeMode) {
         const entry = Object.assign(
-          { id: localStorage.getItem(K.ID), memo: memoText, savedAt: new Date().toISOString() },
+          { id: lsGet(K.ID), memo: memoText, savedAt: new Date().toISOString() },
           pageData
         );
-        const logs = JSON.parse(localStorage.getItem(K.LOGS) || "[]");
+        const logs = parseJson(lsGet(K.LOGS), []);
         logs.unshift(entry);
-        localStorage.setItem(K.LOGS, JSON.stringify(logs));
-        sessionStorage.setItem(K.DRAFT, JSON.stringify(entry));
+        lsSet(K.LOGS, JSON.stringify(logs));
+        ssSet(K.DRAFT, JSON.stringify(entry));
 
         if (pageData.copyText && navigator.clipboard) {
           navigator.clipboard.writeText(pageData.copyText).catch(function () {});
@@ -174,11 +184,11 @@
     K: K,
     getPlan: getPlan,
     isFreePlan: isFreePlan,
-    getActiveId: function () { return localStorage.getItem(K.ID) || "OCT-0001"; }
+    getActiveId: function () { return lsGet(K.ID) || "OCT-0001"; }
   };
 
   document.addEventListener("DOMContentLoaded", function () {
-    if (!localStorage.getItem(K.AUTH)) { location.href = "index.html"; return; }
+    if (!ssGet(K.BOOT) || !lsGet(K.AUTH)) { location.href = "index.html"; return; }
     initStorage();
     renderHeader();
     renderFooter();

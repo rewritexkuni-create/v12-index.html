@@ -69,7 +69,6 @@ textarea:focus {
   border-color: #ef4444 !important;
   background-color: var(--danger-bg) !important;
 }
-
 /* 共通ヘッダー（1列固定・高さ約36px） */
 .common-header {
   position: sticky;
@@ -210,6 +209,7 @@ textarea:focus {
   cursor: pointer;
   white-space: nowrap;
 }
+
 /* 高さ46px・立体感のあるボタンデザイン */
 .btn-3d {
   height: 46px;
@@ -271,6 +271,17 @@ textarea:focus {
 }
 
 @media (orientation: landscape) {
+  .common-header {
+    height: 28px;
+  }
+  .btn-guide-toggle,
+  .header-id-select,
+  .btn-top-link {
+    height: 22px;
+  }
+  .guide-overlay {
+    top: 28px;
+  }
   .btn-3d {
     font-size: 12px;
   }
@@ -347,4 +358,5 @@ textarea:focus {
   color: var(--text-sub);
   letter-spacing: 0.02em;
   margin-top: 4px;
+  padding-right: 6px;
 }
