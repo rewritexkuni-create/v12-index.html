@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>記録とグラフ｜Result — octagon system / RewritEx</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .wrap { max-width: 680px; margin: 0 auto; padding: 10px 10px 28px; display: flex; flex-direction: column; gap: 10px; }
+  .sec-box { background: var(--bg-card); border: 1px solid var(--border-light); border-left: 3px solid var(--accent-light); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .box-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .box-title { font-size: 14px; font-weight: 700; color: var(--accent-light); }
+  .sub-note { font-size: 11px; color: var(--text-sub); }
+  .tab-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tab-btn { height: 38px; background: var(--bg-input); color: var(--text-sub); border: 1px solid var(--border-light); border-radius: 5px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .tab-btn.active { background: var(--accent-main); color: #fff; border-color: var(--accent-light); }
+  .filter-row { display: flex; gap: 6px; align-items: center; }
+  .filter-row select { flex: 1; height: 36px; font-size: 14px; }
+  .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+  .log-item { background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 5px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+  .log-item.active { border-color: var(--accent-light); background: #0c253d; }
+  .log-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+  .log-sub { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: var(--text-sub); }
+  .badge { font-size: 10px; padding: 1px 6px; border-radius: 3px; background: #1e293b; border: 1px solid var(--border-light); color: var(--accent-light); }
+  .badge.has-sn { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
+  .bar-list { display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums; }
+  .bar-row { display: grid; grid-template-columns: 74px 1fr 56px; align-items: center; gap: 8px; font-size: 12px; }
+  .bar-lbl { color: var(--text-sub); font-weight: 700; white-space: nowrap; }
+  .bar-track { height: 16px; background: #090e1a; border: 1px solid #334155; border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent-main); transition: width 0.2s ease; }
+  .bar-val { text-align: right; font-weight: 700; color: var(--text-main); }
+  .detail-pre { background: #090e1a; border: 1px solid #334155; border-radius: 4px; padding: 8px; font-size: 12px; color: var(--text-main); white-space: pre-wrap; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .action-row .btn-3d { width: 100%; flex-direction: row; font-size: 13px; }
+  .ab-sel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ab-col { display: flex; flex-direction: column; gap: 6px; }
+  .ab-col select { width: 100%; height: 38px; font-size: 13px; }
+  .ab-card { background: #090e1a; border: 1px solid #334155; border-radius: 5px; padding: 8px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums; }
+  .ab-head { font-weight: 700; color: var(--accent-light); border-bottom: 1px solid #334155; padding-bottom: 4px; }
+  .ab-line { display: flex; justify-content: space-between; gap: 4px; }
+  .diff-plus { color: #f87171; font-weight: 700; }
+  .diff-minus { color: #4ade80; font-weight: 700; }
+  .empty-msg { font-size: 12px; color: var(--text-sub); text-align: center; padding: 16px 8px; }
+  .res-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border-light); }
+  .res-brand { font-size: 11px; color: var(--text-sub); text-align: right; margin-left: auto; }
+  .is-hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="octCommonHeader"></div>
+
+<main class="wrap">
+  <div class="tab-row">
+    <button type="button" class="tab-btn active" id="tabSingle">戦績一覧・グラフ</button>
+    <button type="button" class="tab-btn" id="tabCompare">A / B 並置比較</button>
+  </div>
+
+  <!-- 単体表示・グラフモード -->
+  <div id="viewSingle" style="display:flex;flex-direction:column;gap:10px;">
+    <section class="sec-box">
+      <div class="box-head">
+        <div class="box-title">1. 戦績一覧</div>
+        <span class="sub-note" id="logCount">0件</span>
+      </div>
+      <div class="filter-row">
+        <select id="filterId" aria-label="ID絞り込み">
+          <option value="ALL">全ID表示</option>
+        </select>
+        <select id="filterDist" aria-label="距離絞り込み">
+          <option value="ALL">全距離</option>
+          <option value="15m">15m</option>
+          <option value="25m">25m</option>
+          <option value="50m">50m</option>
+        </select>
+      </div>
+      <div id="logList" class="log-list"></div>
+    </section>
+
+    <section class="sec-box" id="detailBox">
+      <div class="box-head">
+        <div class="box-title">2. 区間速度グラフ（m/s）</div>
+        <span class="sub-note" id="selectedMeta">記録を選択してください</span>
+      </div>
+      <div id="speedBars" class="bar-list"></div>
+      <div id="detailText" class="detail-pre">一覧から記録をタップすると詳細とグラフが表示されます。</div>
+      <div class="action-row">
+        <button type="button" id="btnEditSync" class="btn-3d is-primary">感覚を追記・編集</button>
+        <button type="button" id="btnCopyLog" class="btn-3d">データをコピー</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- A/B並置比較モード -->
+  <div id="viewCompare" class="is-hidden" style="display:flex;flex-direction:column;gap:10px;">
+    <section class="sec-box">
+      <div class="box-head">
+        <div class="box-title">A / B 並置比較</div>
+        <span class="sub-note">2つの記録を選んで差を確認</span>
+      </div>
+      <div class="ab-sel-grid">
+        <div class="ab-col">
+          <label class="sub-note" for="selA">記録 A（基準）</label>
+          <select id="selA"></select>
+        </div>
+        <div class="ab-col">
+          <label class="sub-note" for="selB">記録 B（比較対象）</label>
+          <select id="selB"></select>
+        </div>
+      </div>
+      <div id="abResult"></div>
+    </section>
+  </div>
+
+  <footer class="res-footer">
+    <a href="index.html" class="btn-top-link">TOPへ戻る</a>
+    <div class="res-brand">octagon system / RewritEx — analyze_race Result</div>
+  </footer>
+</main>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  function $(id) { return document.getElementById(id); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function parseJson(raw, fb) {
+    if (!raw) return fb;
+    try { return JSON.parse(raw); } catch (e) { return fb; }
+  }
+
+  var allLogs = [];
+  var filteredLogs = [];
+  var selectedIndex = -1;
+
+  function fmtDate(iso) {
+    if (!iso) return "-";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1);
+    var day = String(d.getDate());
+    if (m.length < 2) m = "0" + m;
+    if (day.length < 2) day = "0" + day;
+    return y + "-" + m + "-" + day;
+  }
+
+  function extractSummaryInfo(item) {
+    var txt = item.modalText || item.copyText || "";
+    var sn = item.syncNote || null;
+    var titleMatch = txt.match(/【([^】]+)】\s*([0-9.:s]+)/);
+    var dist = item.distance || "";
+    if (!dist) {
+      if (txt.indexOf("50m") >= 0 || txt.indexOf("長水路") >= 0) dist = "50m";
+      else if (txt.indexOf("25m") >= 0 || txt.indexOf("短水路") >= 0) dist = "25m";
+      else if (txt.indexOf("15m") >= 0 || txt.indexOf("スプリント") >= 0) dist = "15m";
+      else dist = "Sync";
+    }
+    var head = titleMatch ? titleMatch[1] : (sn && sn.place ? sn.place : "記録データ");
+    var timeStr = titleMatch ? titleMatch[2] : (sn && sn.officialTime ? sn.officialTime : (sn && sn.targetTime ? sn.targetTime : "-"));
+    var dateStr = (sn && sn.date) ? sn.date : fmtDate(item.savedAt || item.updatedAt);
+    var uid = item.id || (sn && sn.uid) || "OCT-0001";
+    var hasSn = !!(sn || item.step2_data);
+
+    return {
+      uid: uid,
+      dist: dist,
+      head: head,
+      timeStr: timeStr,
+      dateStr: dateStr,
+      hasSn: hasSn
+    };
+  }
+
+  function parseSections(item) {
+    var sections = [];
+    var txt = item.modalText || item.copyText || "";
+    var lines = txt.split("\n");
+    var i, m;
+
+    for (i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      m = line.match(/[・└]\s*([0-9.]+-[0-9.]+m)\s*[：:]\s*([0-9.]+)s（([0-9.]+)\s*m\/s/);
+      if (m) {
+        sections.push({
+          label: m[1],
+          time: parseFloat(m[2]),
+          speed: parseFloat(m[3])
+        });
+      }
+    }
+
+    if (sections.length === 0 && item.csv) {
+      var csvLines = String(item.csv).split("\n");
+      for (i = 0; i < csvLines.length; i++) {
+        var cols = csvLines[i].split(",");
+        if (cols.length >= 13 && !isNaN(parseFloat(cols[12]))) {
+          sections.push({
+            label: cols[1] || ("区間" + (i + 1)),
+            time: parseFloat(cols[3]) || 0,
+            speed: parseFloat(cols[12]) || 0
+          });
+        }
+      }
+    }
+    return sections;
+  }
+
+  function initFilterOptions() {
+    var sel = $("filterId");
+    var ids = {};
+    var i;
+    for (i = 0; i < allLogs.length; i++) {
+      var info = extractSummaryInfo(allLogs[i]);
+      ids[info.uid] = true;
+    }
+    var html = '<option value="ALL">全ID表示</option>';
+    for (var k in ids) {
+      if (Object.prototype.hasOwnProperty.call(ids, k)) {
+        html += '<option value="' + k + '">' + k + "</option>";
+      }
+    }
+    sel.innerHTML = html;
+  }
+
+  function renderList() {
+    var fId = $("filterId").value;
+    var fDist = $("filterDist").value;
+    filteredLogs = [];
+
+    for (var i = 0; i < allLogs.length; i++) {
+      var info = extractSummaryInfo(allLogs[i]);
+      if (fId !== "ALL" && info.uid !== fId) continue;
+      if (fDist !== "ALL" && info.dist !== fDist) continue;
+      filteredLogs.push({ raw: allLogs[i], info: info, origIdx: i });
+    }
+
+    $("logCount").textContent = filteredLogs.length + "件";
+    var listEl = $("logList");
+
+    if (filteredLogs.length === 0) {
+      listEl.innerHTML = '<div class="empty-msg">該当する記録がありません。計測画面または Sync Note から保存してください。</div>';
+      selectedIndex = -1;
+      renderDetail();
+      return;
+    }
+
+    var html = "";
+    for (var j = 0; j < filteredLogs.length; j++) {
+      var row = filteredLogs[j];
+      var cls = j === selectedIndex ? "log-item active" : "log-item";
+      var snBadge = row.info.hasSn ? '<span class="badge has-sn">Sync済</span>' : '<span class="badge">解析のみ</span>';
+      html += '<div class="' + cls + '" data-idx="' + j + '">';
+      html += '<div class="log-top"><span>' + row.info.head + '</span><span>' + row.info.timeStr + "</span></div>";
+      html += '<div class="log-sub"><span>' + row.info.dateStr + " ｜ " + row.info.uid + "</span>" + snBadge + "</div>";
+      html += "</div>";
+    }
+    listEl.innerHTML = html;
+  }
+
+  function renderDetail() {
+    var barsEl = $("speedBars");
+    var txtEl = $("detailText");
+    var metaEl = $("selectedMeta");
+
+    if (selectedIndex < 0 || selectedIndex >= filteredLogs.length) {
+      metaEl.textContent = "記録を選択してください";
+      barsEl.innerHTML = "";
+      txtEl.textContent = "一覧から記録をタップすると詳細とグラフが表示されます。";
+      return;
+    }
+
+    var item = filteredLogs[selectedIndex].raw;
+    var info = filteredLogs[selectedIndex].info;
+    metaEl.textContent = info.dateStr + " / " + info.uid;
+
+    var secs = parseSections(item);
+    if (secs.length === 0) {
+      barsEl.innerHTML = '<div class="sub-note">※この記録には区間速度データがありません</div>';
+    } else {
+      var maxSpd = 0;
+      var i;
+      for (i = 0; i < secs.length; i++) {
+        if (secs[i].speed > maxSpd) maxSpd = secs[i].speed;
+      }
+      if (maxSpd <= 0) maxSpd = 2.5;
+
+      var barHtml = "";
+      for (i = 0; i < secs.length; i++) {
+        var pct = Math.min(100, Math.round((secs[i].speed / maxSpd) * 100));
+        barHtml += '<div class="bar-row">';
+        barHtml += '<div class="bar-lbl">' + secs[i].label + "</div>";
+        barHtml += '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>';
+        barHtml += '<div class="bar-val">' + secs[i].speed.toFixed(2) + " m/s</div>";
+        barHtml += "</div>";
+      }
+      barsEl.innerHTML = barHtml;
+    }
+
+    var displayTxt = item.step2_data || item.modalText || item.copyText || "(データなし)";
+    txtEl.textContent = displayTxt;
+  }
+  function initCompareSelects() {
+    var selA = $("selA");
+    var selB = $("selB");
+    if (allLogs.length === 0) {
+      selA.innerHTML = '<option value="-1">記録なし</option>';
+      selB.innerHTML = '<option value="-1">記録なし</option>';
+      renderCompare();
+      return;
+    }
+
+    var opts = "";
+    for (var i = 0; i < allLogs.length; i++) {
+      var info = extractSummaryInfo(allLogs[i]);
+      opts += '<option value="' + i + '">' + info.dateStr + " " + info.head + " (" + info.timeStr + ")</option>";
+    }
+    selA.innerHTML = opts;
+    selB.innerHTML = opts;
+    selA.value = "0";
+    selB.value = allLogs.length > 1 ? "1" : "0";
+    renderCompare();
+  }
+
+  function formatDiff(valA, valB, unit, lowerIsBetter) {
+    if (isNaN(valA) || isNaN(valB)) return "-";
+    var diff = valB - valA;
+    if (Math.abs(diff) < 0.005) return "±0.00" + unit;
+    var sign = diff > 0 ? "+" : "";
+    var isGood = lowerIsBetter ? (diff < 0) : (diff > 0);
+    var cls = isGood ? "diff-minus" : "diff-plus";
+    return '<span class="' + cls + '">' + sign + diff.toFixed(2) + unit + "</span>";
+  }
+
+  function renderCompare() {
+    var box = $("abResult");
+    var idxA = parseInt($("selA").value, 10);
+    var idxB = parseInt($("selB").value, 10);
+
+    if (isNaN(idxA) || isNaN(idxB) || idxA < 0 || idxB < 0 || !allLogs[idxA] || !allLogs[idxB]) {
+      box.innerHTML = '<div class="empty-msg">比較できる記録がありません。</div>';
+      return;
+    }
+
+    var itemA = allLogs[idxA];
+    var itemB = allLogs[idxB];
+    var infoA = extractSummaryInfo(itemA);
+    var infoB = extractSummaryInfo(itemB);
+    var secsA = parseSections(itemA);
+    var secsB = parseSections(itemB);
+
+    var html = '<div class="ab-sel-grid">';
+    html += '<div class="ab-card"><div class="ab-head">A: ' + infoA.dateStr + " (" + infoA.uid + ')</div>';
+    html += '<div class="ab-line"><span>種目/距離</span><span>' + infoA.head + "</span></div>";
+    html += '<div class="ab-line"><span>タイム</span><span>' + infoA.timeStr + "</span></div></div>";
+
+    html += '<div class="ab-card"><div class="ab-head">B: ' + infoB.dateStr + " (" + infoB.uid + ')</div>';
+    html += '<div class="ab-line"><span>種目/距離</span><span>' + infoB.head + "</span></div>";
+    html += '<div class="ab-line"><span>タイム</span><span>' + infoB.timeStr + "</span></div></div>";
+    html += "</div>";
+
+    var maxLen = Math.max(secsA.length, secsB.length);
+    if (maxLen > 0) {
+      html += '<div class="ab-card" style="margin-top:8px;"><div class="ab-head">区間タイム ＆ 速度比較（B − A）</div>';
+      for (var i = 0; i < maxLen; i++) {
+        var sa = secsA[i] || null;
+        var sb = secsB[i] || null;
+        var lbl = sa ? sa.label : (sb ? sb.label : "区間" + (i + 1));
+        var tA = sa ? sa.time.toFixed(2) + "s" : "-";
+        var tB = sb ? sb.time.toFixed(2) + "s" : "-";
+        var sA = sa ? sa.speed.toFixed(2) : "-";
+        var sB = sb ? sb.speed.toFixed(2) : "-";
+        var sDiff = (sa && sb) ? formatDiff(sa.speed, sb.speed, "m/s", false) : "-";
+
+        html += '<div class="ab-line">';
+        html += "<span>" + lbl + "</span>";
+        html += "<span>A:" + tA + "(" + sA + ") / B:" + tB + "(" + sB + ") [" + sDiff + "]</span>";
+        html += "</div>";
+      }
+      html += "</div>";
+    }
+
+    var snA = itemA.syncNote || null;
+    var snB = itemB.syncNote || null;
+    if (snA || snB) {
+      html += '<div class="ab-sel-grid" style="margin-top:8px;">';
+      html += '<div class="ab-card"><div class="ab-head">A メモ・感覚</div><div>' + (snA && snA.memo ? snA.memo : (itemA.memo || "-")) + "</div></div>";
+      html += '<div class="ab-card"><div class="ab-head">B メモ・感覚</div><div>' + (snB && snB.memo ? snB.memo : (itemB.memo || "-")) + "</div></div>";
+      html += "</div>";
+    }
+
+    box.innerHTML = html;
+  }
+
+  function bindEvents() {
+    $("tabSingle").onclick = function () {
+      $("tabSingle").classList.add("active");
+      $("tabCompare").classList.remove("active");
+      $("viewSingle").classList.remove("is-hidden");
+      $("viewCompare").classList.add("is-hidden");
+    };
+
+    $("tabCompare").onclick = function () {
+      $("tabCompare").classList.add("active");
+      $("tabSingle").classList.remove("active");
+      $("viewCompare").classList.remove("is-hidden");
+      $("viewSingle").classList.add("is-hidden");
+    };
+
+    $("filterId").onchange = function () {
+      selectedIndex = 0;
+      renderList();
+      renderDetail();
+    };
+
+    $("filterDist").onchange = function () {
+      selectedIndex = 0;
+      renderList();
+      renderDetail();
+    };
+
+    $("logList").onclick = function (e) {
+      var t = e.target;
+      while (t && t !== $("logList")) {
+        if (t.classList && t.classList.contains("log-item")) break;
+        t = t.parentNode;
+      }
+      if (!t || t === $("logList")) return;
+      var idx = parseInt(t.getAttribute("data-idx"), 10);
+      if (!isNaN(idx)) {
+        selectedIndex = idx;
+        renderList();
+        renderDetail();
+      }
+    };
+
+    $("selA").onchange = renderCompare;
+    $("selB").onchange = renderCompare;
+
+    $("btnEditSync").onclick = function () {
+      if (selectedIndex < 0 || selectedIndex >= filteredLogs.length) {
+        alert("編集する記録を一覧から選択してください。");
+        return;
+      }
+      var row = filteredLogs[selectedIndex];
+      var key = row.raw.log_id || row.raw.savedAt || String(row.origIdx);
+      location.href = "syncnote.html?edit=" + encodeURIComponent(key);
+    };
+
+    var copyTimer = null;
+    $("btnCopyLog").onclick = function () {
+      if (selectedIndex < 0 || selectedIndex >= filteredLogs.length) {
+        alert("コピーする記録を一覧から選択してください。");
+        return;
+      }
+      var item = filteredLogs[selectedIndex].raw;
+      var txt = item.step2_data || item.copyText || item.modalText || "";
+      if (!txt) return;
+
+      var btn = $("btnCopyLog");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () {
+          if (copyTimer) clearTimeout(copyTimer);
+          btn.textContent = "コピー完了！";
+          btn.classList.add("is-success");
+          copyTimer = setTimeout(function () {
+            btn.textContent = "データをコピー";
+            btn.classList.remove("is-success");
+          }, 2000);
+        }).catch(function () {});
+      }
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var logsKey = (window.OctCommon && window.OctCommon.K && window.OctCommon.K.LOGS) ? window.OctCommon.K.LOGS : "oct_logs_v1";
+    allLogs = parseJson(lsGet(logsKey), []);
+    initFilterOptions();
+    if (allLogs.length > 0) selectedIndex = 0;
+    renderList();
+    renderDetail();
+    initCompareSelects();
+    bindEvents();
+  });
+})();
+</script>
+</body>
+</html>
