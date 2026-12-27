@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>オクタゴンクエスト | octagon system / RewritEx — analyze_race v1.2.1</title>
+<title>スイム解析ノート ／ オクタゴンクエスト | octagon system / RewritEx — analyze_race v1.3</title>
 <link rel="preconnect" href="https://googleapis.com">
 <link rel="preconnect" href="https://gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://googleapis.com">
@@ -94,7 +94,7 @@
     <div class="login-center" id="loginCenter">
       <div class="logo-wrap" id="logoWrap"><canvas id="logoCanvas" width="32" height="32"></canvas></div>
       <div class="login-head" id="loginHead">
-        <span class="app-sub">スイム動画解析</span>
+        <span class="app-sub">スイム解析ノート</span>
         <h1 class="app-title">オクタゴンクエスト</h1>
       </div>
 
@@ -139,7 +139,7 @@
         <button type="button" class="cmd is-blink" id="btnToQuest"><span class="cur">▶</span>解析クエストへ</button>
       </div>
     </div>
-    <div class="foot-brand">octagon system / RewritEx — analyze_race v1.2.1</div>
+    <div class="foot-brand">octagon system / RewritEx — analyze_race v1.3</div>
   </div>
 
   <!-- TOP画面（カラー・Win95時代） -->
@@ -149,16 +149,16 @@
       <div class="top-head-l">
         <span class="top-badge">TOP</span>
         <div class="top-head-titles">
-          <div class="app-sub">スイム動画解析</div>
+          <div class="app-sub">スイム解析ノート</div>
           <div class="app-title">オクタゴンクエスト</div>
         </div>
       </div>
       <div class="top-stat"><span class="top-id" id="topId">OCT-0001</span><span id="topRem"></span></div>
     </div>
 
-    <div class="top-main">
+        <div class="top-main">
       <div class="win95-box">
-        <div class="win95-bar">どのステージを解析しますか</div>
+        <div class="win95-bar">① 解析（ステージ選択）</div>
         <div class="win95-body">
           <button type="button" class="t-cmd is-blink" data-url="15sprint.html" data-lock="0"><span class="t-cmd-l"><span class="cur">▶</span>15m スプリント計測</span><span class="ico"></span></button>
           <button type="button" class="t-cmd" data-url="25race.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>25m 短水路レース・練習計測</span><span class="ico">🔒</span></button>
@@ -167,11 +167,11 @@
       </div>
 
       <div class="win95-box">
-        <div class="win95-bar">Sync Note</div>
+        <div class="win95-bar">②〜④ ノート・記録・未来予測</div>
         <div class="win95-body">
-          <button type="button" class="t-cmd" data-url="sync_note.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>つづきから（過去ログを見る）</span><span class="ico">🔒</span></button>
-          <div class="t-cmd is-off" aria-disabled="true"><span class="t-cmd-l"><span class="cur">▶</span>Rewrite Log</span></div>
-          <div class="t-cmd is-blank" aria-hidden="true"></div>
+          <button type="button" class="t-cmd" data-url="syncnote.html" data-lock="0"><span class="t-cmd-l"><span class="cur">▶</span>感覚の同期と記録（Sync Note）</span><span class="ico"></span></button>
+          <button type="button" class="t-cmd" data-url="result.html" data-lock="0"><span class="t-cmd-l"><span class="cur">▶</span>記録とグラフ（Result）</span><span class="ico"></span></button>
+          <div class="t-cmd is-off" aria-disabled="true"><span class="t-cmd-l"><span class="cur">▶</span>未来予測（Rewrite Log）</span><span class="ico">🔒</span></div>
         </div>
       </div>
     </div>
@@ -181,7 +181,7 @@
         <button type="button" class="btn-out" id="btnLogout">ログアウト</button>
         <button type="button" class="btn-out" id="btnQuit">冒険の書を消す</button>
       </div>
-      <div class="foot-brand">octagon system / RewritEx — analyze_race v1.2.1</div>
+      <div class="foot-brand">octagon system / RewritEx — analyze_race v1.3</div>
     </div>
   </div>
 
@@ -196,7 +196,7 @@
     <div class="win95-box modal-win">
       <div class="win95-bar">🔒 鍵がかかっています</div>
       <div class="win95-body">
-        <p class="modal-txt">体験枠では15m計測（月3回・ヒント表示）まで利用できます。25m・50m・Sync Noteの解錠は本登録（Lite / Standard）が必要です。</p>
+        <p class="modal-txt">体験枠では15m計測（月3回・ヒント表示）・Sync Note・Resultまで利用できます。25m・50mの解錠は本登録（Lite / Standard）が必要です。</p>
         <div class="m-btns">
           <button type="button" class="m-btn" id="mClose">閉じる</button>
           <a href="upgrade.html" class="m-btn is-pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">申し込みページへ</a>
