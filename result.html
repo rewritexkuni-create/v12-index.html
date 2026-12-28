@@ -38,7 +38,7 @@
   .chart-pane { background: #090e1a; border: 1px solid #334155; border-radius: 5px; padding: 6px; }
   .pane-title { font-size: 10px; color: var(--text-sub); text-align: center; margin-bottom: 4px; font-weight: 700; }
   .bars-wrap { position: relative; height: 118px; padding-top: 16px; border-bottom: 1px solid #475569; display: flex; align-items: flex-end; justify-content: space-around; gap: 4px; }
-  .avg-line { position: absolute; left: 0; right: 0; border-top: 2px dashed #facc15; pointer-events: none; z-index: 2; }
+  .avg-line { position: absolute; left: 0; right: 0; border-top: 2px solid #facc15; pointer-events: none; z-index: 2; }
   .avg-tag { position: absolute; right: 2px; top: -14px; font-size: 9px; color: #facc15; background: rgba(9,14,26,0.85); padding: 0 3px; }
   .col { flex: 1; max-width: 38px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 10px; z-index: 1; }
   .stick { width: 100%; min-height: 8px; background: #94a3b8; border-radius: 6px 6px 2px 2px; margin-top: 2px; }
@@ -49,15 +49,13 @@
   .memo-view { background: var(--bg-card); border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; font-size: 12px; white-space: pre-wrap; margin-bottom: 10px; color: var(--text-main); line-height: 1.5; }
   .act-btn { height: 38px; border: 1px solid var(--accent-light); border-radius: 6px; background: var(--accent-main); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
   .act-btn.sub { background: var(--bg-input); border-color: var(--border-light); color: var(--text-main); }
-  .act-btn.ok { background: var(--success-bg) !important; border-color: #22c55e !important; }
   .more-btn { width: 100%; height: 38px; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 6px; color: var(--text-main); font-size: 13px; font-weight: 700; cursor: pointer; }
   .modal-bg { position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; padding: 16px; }
   .modal-bg.is-open { display: flex; }
   .modal-card { width: 100%; max-width: 420px; background: var(--bg-card); border: 2px solid var(--accent-light); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .pre { background: #090e1a; border: 1px solid #334155; border-radius: 4px; padding: 8px; font-size: 11px; white-space: pre-wrap; max-height: 240px; overflow-y: auto; line-height: 1.45; }
+  .share-img { width: 100%; border: 1px solid #334155; border-radius: 4px; display: block; }
 </style>
 </head>
-
 <body>
 <div id="octCommonHeader"></div>
 
@@ -91,16 +89,15 @@
 
 <div class="modal-bg" id="shareModal">
   <div class="modal-card">
-    <div style="font-size:13px;font-weight:700;color:var(--accent-light);">以下の内容がシェアされます</div>
-    <div class="pre" id="sharePre"></div>
+    <div style="font-size:13px;font-weight:700;color:var(--accent-light);">以下の画像がシェアされます</div>
+    <img id="shareImg" class="share-img" alt="シェア画像プレビュー">
     <div style="font-size:11px;color:var(--text-sub);">※SNS等へ投稿する際は公開範囲にご注意ください。</div>
     <div class="grid2">
-      <button type="button" class="act-btn" id="shareDoBtn">シェア・コピーする</button>
+      <button type="button" class="act-btn" id="shareDoBtn">シェアする</button>
       <button type="button" class="act-btn sub" id="shareCancelBtn">キャンセル</button>
     </div>
   </div>
 </div>
-
 <script src="common.js"></script>
 <script>
 (function () {
@@ -115,7 +112,7 @@
     });
   }
 
-  var logs = [], dist = "ALL", showLimit = 10, openMap = {}, currentShareText = "";
+  var logs = [], dist = "ALL", showLimit = 10, openMap = {}, currentShareBlob = null, currentShareText = "";
 
   function fmtDate(iso) {
     if (!iso) return "-";
@@ -193,9 +190,7 @@
         else mainSegs.push(obj);
       }
     }
-    if (mainSegs.length < 2 && (it.csv || csvLines.length > 0)) {
-      return extractFromCsv(it.csv || csvLines.join("\n"));
-    }
+    if (mainSegs.length < 2 && (it.csv || csvLines.length > 0)) return extractFromCsv(it.csv || csvLines.join("\n"));
     return { uw: uwSegs, main: mainSegs };
   }
 
@@ -203,7 +198,6 @@
     var segObj = extractSegs(it);
     var all = segObj.main.length >= 2 ? segObj.main : segObj.uw.concat(segObj.main);
     if (all.length < 2) return null;
-
     var maxI = 0, maxV = all[0].v, dropI = -1, maxD = 0, sumV = 0;
     for (var i = 0; i < all.length; i++) {
       sumV += all[i].v;
@@ -234,7 +228,7 @@
     var st = calcStats(it);
     if (!st) return "";
     var scale = Math.max(2.6, Math.ceil(st.maxV * 10) / 10 + 0.2);
-    var title = (it.tool + " " + it.stroke).replace(/^\s+|\s+$/g, "") + " 区間別平均速度";
+    var title = (it.tool + " " + it.stroke).replace(/^\s+|\s+$/g, "") + " 区間速度（m/s）";
     return '<div class="vel"><div style="font-size:13px;font-weight:700;margin-bottom:6px;">' + esc(title) + '</div><div class="grid4">' +
       '<div class="stat"><span>合計</span><b>' + esc(it.off ? it.off + "s" : "-") + "</b></div>" +
       '<div class="stat"><span>最高速度</span><b class="peak">' + st.maxV.toFixed(2) + "m/s</b><span>" + esc(st.all[st.maxI].n) + "</span></div>" +
@@ -242,7 +236,6 @@
       '<div class="stat"><span>ラスト</span><b class="' + (st.lastD < 0 ? "drop" : "") + '">' + (st.lastD >= 0 ? "+" : "") + st.lastD.toFixed(2) + "</b><span>" + esc(st.all[st.all.length - 1].n) + "</span></div>" +
       '</div><div class="chart-split">' + buildPaneHtml("浮上・水中", st.uw, scale, st.avgV) + buildPaneHtml("全体区間", st.main, scale, st.avgV) + "</div></div>";
   }
-
   function memoOnlyText(it) {
     var lines = [];
     if (it.sn) {
@@ -257,20 +250,98 @@
     return lines.length ? lines.join("\n") : "（メモ・感覚の記録はまだありません）";
   }
 
-  function buildShareLayout(it) {
+  function createShareImage(it, cb) {
     var st = calcStats(it);
-    var head = "【" + (it.tool + " " + it.stroke).replace(/^\s+|\s+$/g, "") + "】" + (it.off ? it.off + "s" : "-") + "（" + it.dt + "）";
-    var out = [head];
+    var cv = document.createElement("canvas");
+    cv.width = 640;
+    cv.height = 460;
+    var ctx = cv.getContext("2d");
+
+    ctx.fillStyle = "#070b14";
+    ctx.fillRect(0, 0, 640, 460);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(8, 8, 624, 444);
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText((it.tool + " " + it.stroke).replace(/^\s+|\s+$/g, "") + " 区間速度（m/s）", 24, 42);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "14px sans-serif";
+    ctx.fillText(it.dt + " ｜ " + it.uid, 24, 66);
+
     if (st) {
-      out.push("合計：" + (it.off ? it.off + "s" : "-") + " ｜ 最高速度：" + st.maxV.toFixed(2) + "m/s（" + st.all[st.maxI].n + "）");
-      out.push("最大減速：" + (st.dropI >= 0 ? st.maxD.toFixed(2) : "0.00") + "m/s ｜ ラスト：" + (st.lastD >= 0 ? "+" : "") + st.lastD.toFixed(2) + "m/s");
-      var segsStr = [];
-      for (var i = 0; i < st.all.length; i++) segsStr.push(st.all[i].n + ":" + st.all[i].v.toFixed(2));
-      out.push("区間速度：" + segsStr.join(" / "));
+      var stats = [
+        { k: "合計", v: it.off ? it.off + "s" : "-", c: "#f8fafc" },
+        { k: "最高速度", v: st.maxV.toFixed(2) + "m/s", c: "#38bdf8" },
+        { k: "最大減速", v: (st.dropI >= 0 ? st.maxD.toFixed(2) : "0.00"), c: "#f87171" },
+        { k: "ラスト", v: (st.lastD >= 0 ? "+" : "") + st.lastD.toFixed(2), c: st.lastD < 0 ? "#f87171" : "#f8fafc" }
+      ];
+      for (var s = 0; s < 4; s++) {
+        var bx = 24 + s * 150;
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(bx, 82, 140, 56);
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx, 82, 140, 56);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(stats[s].k, bx + 10, 102);
+        ctx.fillStyle = stats[s].c;
+        ctx.font = "bold 18px sans-serif";
+        ctx.fillText(stats[s].v, bx + 10, 126);
+      }
+
+      var scale = Math.max(2.6, Math.ceil(st.maxV * 10) / 10 + 0.2);
+      var baseY = 310, topY = 175, maxH = baseY - topY;
+      ctx.strokeStyle = "#475569";
+      ctx.beginPath(); ctx.moveTo(24, baseY); ctx.lineTo(616, baseY); ctx.stroke();
+
+      var avgY = baseY - Math.round((st.avgV / scale) * maxH);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(24, avgY); ctx.lineTo(616, avgY); ctx.stroke();
+      ctx.fillStyle = "#facc15";
+      ctx.font = "12px sans-serif";
+      ctx.fillText("平均 " + st.avgV.toFixed(2), 540, avgY - 6);
+
+      var list = st.all;
+      var slotW = Math.floor(580 / list.length);
+      for (var i = 0; i < list.length; i++) {
+        var bh = Math.max(8, Math.round((list[i].v / scale) * maxH));
+        var cx = 30 + i * slotW + Math.floor((slotW - 44) / 2);
+        ctx.fillStyle = list[i].v >= st.avgV ? "#38bdf8" : "#f87171";
+        ctx.fillRect(cx, baseY - bh, 44, bh);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 13px sans-serif";
+        ctx.fillText(list[i].v.toFixed(2), cx + 4, baseY - bh - 6);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(list[i].n, cx, baseY + 18);
+      }
     }
-    if (it.memo) out.push("【メモ】" + it.memo);
-    out.push("--- octagon system / RewritEx — analyze_race");
-    return out.join("\n");
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(24, 344, 592, 72);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "13px sans-serif";
+    var mLines = memoOnlyText(it).split("\n");
+    for (var ml = 0; ml < Math.min(3, mLines.length); ml++) {
+      ctx.fillText(mLines[ml].slice(0, 44), 34, 366 + ml * 20);
+    }
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "11px sans-serif";
+    ctx.fillText("octagon system / RewritEx — analyze_race", 370, 438);
+
+    currentShareText = (it.tool + " " + it.stroke).replace(/^\s+|\s+$/g, "") + " " + (it.off ? it.off + "s" : "") + "\n" + memoOnlyText(it) + "\n--- octagon system / RewritEx — analyze_race";
+    $("shareImg").src = cv.toDataURL("image/png");
+    if (cv.toBlob) {
+      cv.toBlob(function (blob) { currentShareBlob = blob; cb(); }, "image/png");
+    } else {
+      currentShareBlob = null;
+      cb();
+    }
   }
 
   function render() {
@@ -347,9 +418,7 @@
       for (var j = 0; j < logs.length; j++) {
         var item = normItem(logs[j], j);
         if (item.lid === id) {
-          currentShareText = buildShareLayout(item);
-          $("sharePre").textContent = currentShareText;
-          $("shareModal").classList.add("is-open");
+          createShareImage(item, function () { $("shareModal").classList.add("is-open"); });
           break;
         }
       }
@@ -358,15 +427,17 @@
 
   $("shareCancelBtn").onclick = function () { $("shareModal").classList.remove("is-open"); };
   $("shareDoBtn").onclick = function () {
-    if (!currentShareText) return;
+    if (navigator.share && currentShareBlob && window.File) {
+      var file = new File([currentShareBlob], "octagon_result.png", { type: "image/png" });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], text: currentShareText }).catch(function () {});
+        return;
+      }
+    }
     if (navigator.share) {
       navigator.share({ text: currentShareText }).catch(function () {});
-    } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(currentShareText).then(function () {
-        var b = $("shareDoBtn");
-        b.classList.add("ok"); b.textContent = "コピー完了！";
-        setTimeout(function () { b.classList.remove("ok"); b.textContent = "シェア・コピーする"; $("shareModal").classList.remove("is-open"); }, 1500);
-      }).catch(function () {});
+    } else {
+      alert("画像プレビューを長押しして保存・共有してください。");
     }
   };
 
