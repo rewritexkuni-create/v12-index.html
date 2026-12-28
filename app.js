@@ -13,50 +13,6 @@
 
   ssSet(K.BOOT, "1");
 
-  /* ボタン操作音（Web Audio API・iPad対応） */
-  var audioCtx = null;
-  function playBeep(freq, dur) {
-    try {
-      var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      var osc = audioCtx.createOscillator();
-      var gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq || 920;
-      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.04));
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + (dur || 0.04));
-    } catch (e) {}
-  }
-
-  document.addEventListener("touchstart", function (e) {
-    var t = e.target;
-    while (t && t !== document) {
-      if (t.classList && (t.classList.contains("cmd") || t.classList.contains("t-cmd") || t.classList.contains("m-btn") || t.classList.contains("btn-out"))) {
-        playBeep(920, 0.04);
-        break;
-      }
-      t = t.parentNode;
-    }
-  }, { passive: true });
-
-  document.addEventListener("mousedown", function (e) {
-    if ("ontouchstart" in window) return;
-    var t = e.target;
-    while (t && t !== document) {
-      if (t.classList && (t.classList.contains("cmd") || t.classList.contains("t-cmd") || t.classList.contains("m-btn") || t.classList.contains("btn-out"))) {
-        playBeep(920, 0.04);
-        break;
-      }
-      t = t.parentNode;
-    }
-  });
-
   function getFreeRemain() {
     var d = new Date();
     var mm = String(d.getMonth() + 1);
@@ -198,7 +154,6 @@
           return;
         }
         if (plan === "free" && url === "15sprint.html" && getFreeRemain() <= 0) { alert("今月の体験枠（3回）を使い切りました。来月1日にリセットされます。"); return; }
-        playBeep(1180, 0.08);
         window.OctIntro.playOctoLoad(true, function () { location.href = url; });
       };
     })(tCmds[i]);
