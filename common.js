@@ -25,7 +25,7 @@
     try { return JSON.parse(raw); } catch (e) { return fallback; }
   }
 
-  /* ボタン操作音（Web Audio API・外部ファイル不要・iPad対応） */
+  /* ボタン操作音（計測画面の計測ボタン限定・標準音量） */
   var audioCtx = null;
   function playBeep(freq, dur) {
     try {
@@ -36,88 +36,68 @@
       var osc = audioCtx.createOscillator();
       var gain = audioCtx.createGain();
       osc.type = "sine";
-      osc.frequency.value = freq || 880;
+      osc.frequency.value = freq || 920;
       gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.045));
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.04));
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + (dur || 0.045));
+      osc.stop(audioCtx.currentTime + (dur || 0.04));
     } catch (e) {}
   }
 
-  document.addEventListener("touchstart", function (e) {
+  function isMeasurePage() {
+    var p = location.pathname || "";
+    return p.indexOf("15sprint") >= 0 || p.indexOf("25race") >= 0 || p.indexOf("50race") >= 0;
+  }
+
+  function handleMeasureTap(e) {
+    if (!isMeasurePage()) return;
     var t = e.target;
     while (t && t !== document) {
-      if (t.classList && (t.classList.contains("btn-3d") || t.classList.contains("sel-btn") || t.classList.contains("tab-btn"))) {
+      if (t.id === "octCommonHeader" || t.id === "octCommonFooter") return;
+      if (t.classList && t.classList.contains("btn-3d")) {
         playBeep(920, 0.04);
-        break;
+        return;
       }
       t = t.parentNode;
     }
-  }, { passive: true });
+  }
 
+  document.addEventListener("touchstart", handleMeasureTap, { passive: true });
   document.addEventListener("mousedown", function (e) {
     if ("ontouchstart" in window) return;
-    var t = e.target;
-    while (t && t !== document) {
-      if (t.classList && (t.classList.contains("btn-3d") || t.classList.contains("sel-btn") || t.classList.contains("tab-btn"))) {
-        playBeep(920, 0.04);
-        break;
-      }
-      t = t.parentNode;
-    }
+    handleMeasureTap(e);
   });
-
   function getCurrentYM() {
     var d = new Date();
-    var y = d.getFullYear();
     var m = String(d.getMonth() + 1);
     if (m.length < 2) m = "0" + m;
-    return y + "-" + m;
+    return d.getFullYear() + "-" + m;
   }
 
-  function getPlan() {
-    return lsGet(K.PLAN) || "free";
-  }
-
-  function isFreePlan() {
-    return getPlan() === "free";
-  }
+  function getPlan() { return lsGet(K.PLAN) || "free"; }
+  function isFreePlan() { return getPlan() === "free"; }
 
   function initStorage() {
-    if (!lsGet(K.SWIM)) {
-      lsSet(K.SWIM, JSON.stringify([{ id: "OCT-0001" }, { id: "OCT-0002" }, { id: "OCT-0003" }]));
-    }
+    if (!lsGet(K.SWIM)) lsSet(K.SWIM, JSON.stringify([{ id: "OCT-0001" }, { id: "OCT-0002" }, { id: "OCT-0003" }]));
     if (!lsGet(K.ID)) lsSet(K.ID, "OCT-0001");
     if (!lsGet(K.PLAN)) lsSet(K.PLAN, "free");
-    if (getPlan() === "lite" && lsGet(K.REM) === null) {
-      lsSet(K.REM, "7");
-    }
+    if (getPlan() === "lite" && lsGet(K.REM) === null) lsSet(K.REM, "7");
     var ym = getCurrentYM();
-    if (lsGet(K.FREE_YM) !== ym) {
-      lsSet(K.FREE_YM, ym);
-      lsSet(K.FREE_CNT, "3");
-    }
+    if (lsGet(K.FREE_YM) !== ym) { lsSet(K.FREE_YM, ym); lsSet(K.FREE_CNT, "3"); }
   }
 
   function getRemainText() {
     var plan = getPlan();
-    if (plan === "free") {
-      var cnt = Math.max(0, parseInt(lsGet(K.FREE_CNT) || "0", 10));
-      return "今月残" + cnt + "回";
-    }
-    if (plan === "lite") {
-      var rem = Math.max(0, parseInt(lsGet(K.REM) || "0", 10));
-      return "残" + rem + "回";
-    }
+    if (plan === "free") return "今月残" + Math.max(0, parseInt(lsGet(K.FREE_CNT) || "0", 10)) + "回";
+    if (plan === "lite") return "残" + Math.max(0, parseInt(lsGet(K.REM) || "0", 10)) + "回";
     return "";
   }
+
   function copyObj(target, src) {
     for (var key in src) {
-      if (Object.prototype.hasOwnProperty.call(src, key)) {
-        target[key] = src[key];
-      }
+      if (Object.prototype.hasOwnProperty.call(src, key)) target[key] = src[key];
     }
     return target;
   }
@@ -230,8 +210,6 @@
         }
       }
 
-      playBeep(1180, 0.08);
-
       if (window.OctAnalyzePage && window.OctAnalyzePage.showModal) {
         window.OctAnalyzePage.showModal(pageData.modalText);
       }
@@ -256,7 +234,6 @@
     getPlan: getPlan,
     isFreePlan: isFreePlan,
     getActiveId: function () { return lsGet(K.ID) || "OCT-0001"; },
-    playBeep: playBeep,
     syncStep2ToGas: syncStep2ToGas
   };
 
