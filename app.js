@@ -64,7 +64,6 @@
     lsSet(K.PLAN, data.plan || "free");
     if (data.plan === "lite") lsSet(K.REM, String(data.remain != null ? data.remain : 7));
   }
-
   function showTop() {
     $("loadOv").classList.add("hidden");
     $("logoWrap").classList.add("hidden");
@@ -148,13 +147,17 @@
         var plan = lsGet(K.PLAN) || "free";
         var url = btn.getAttribute("data-url");
         if (plan === "free" && btn.getAttribute("data-lock") === "1") { $("lockModal").classList.remove("hidden"); return; }
-        if (!btn.classList.contains("is-lit")) {
+        if (!btn.classList.contains("is-blink") && !btn.classList.contains("is-lit")) {
           for (var j = 0; j < tCmds.length; j++) tCmds[j].classList.remove("is-blink", "is-lit");
-          btn.classList.add("is-lit");
+          btn.classList.add("is-blink");
           return;
         }
         if (plan === "free" && url === "15sprint.html" && getFreeRemain() <= 0) { alert("今月の体験枠（3回）を使い切りました。来月1日にリセットされます。"); return; }
-        window.OctIntro.playOctoLoad(true, function () { location.href = url; });
+        btn.classList.remove("is-blink");
+        btn.classList.add("is-lit");
+        setTimeout(function () {
+          window.OctIntro.playOctoLoad(true, function () { location.href = url; });
+        }, 180);
       };
     })(tCmds[i]);
   }
