@@ -6,7 +6,7 @@
 <title>感覚の同期と記録｜Sync Note — octagon system / RewritEx</title>
 <link rel="stylesheet" href="common.css">
 <style>
-  .wrap { max-width: 640px; margin: 0 auto; padding: 10px 10px 24px; display: flex; flex-direction: column; gap: 10px; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 10px 10px 28px; display: flex; flex-direction: column; gap: 10px; }
   .guide-card { background: var(--bg-card); border: 1px solid var(--border-light); border-left: 4px solid var(--accent-light); border-radius: 6px; padding: 10px 12px; }
   .guide-card-title { font-size: 14px; font-weight: 700; color: var(--accent-light); margin-bottom: 4px; }
   .guide-card-text { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
@@ -37,8 +37,6 @@
   .sel-btn.active { background: var(--accent-main); color: #fff; border-color: var(--accent-light); border-bottom-color: var(--accent-dark); }
   .save-btn { width: 100%; flex-direction: row; font-size: 14px; }
   .status-box { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 6px; padding: 10px; font-size: 12px; font-weight: 700; color: var(--text-sub); text-align: center; }
-
-  /* 保存完了モーダル（枠外タップ不可） */
   .modal-bg { position: fixed; inset: 0; z-index: 120; background: rgba(0, 0, 0, 0.85); display: none; align-items: center; justify-content: center; padding: 16px; }
   .modal-bg.is-open { display: flex; }
   .modal-card { width: 100%; max-width: 380px; background: var(--bg-card); border: 2px solid var(--accent-light); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -50,19 +48,86 @@
   .m-go { width: 100%; flex-direction: row; font-size: 14px; margin-top: 2px; }
 </style>
 </head>
+<body>
+<div id="octCommonHeader"></div>
+
+<main class="wrap">
+  <section class="guide-card">
+    <div class="guide-card-title">【成長のキーは、ひとつの気づきから】</div>
+    <div class="guide-card-text">解析結果に、体調や感覚を残してみよう。自分が感じたことを自分の言葉で記録することが大切。（すべて任意入力）</div>
+  </section>
+
+  <section class="sec-box">
+    <div class="box-head">
+      <div class="box-title">1. 基本情報</div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span id="editBadge" class="edit-badge">既存ログ編集</span>
+        <div class="w-id"><input type="text" id="uid" placeholder="OCT-0001" aria-label="ID"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col grow"><label class="lbl" for="mdate">計測日</label><input type="date" id="mdate"></div>
+      <div class="col w-ampm">
+        <span class="lbl">時間帯</span>
+        <div class="grid-2" data-group="ampm" data-key="slot">
+          <div class="sel-btn" data-val="AM">AM</div>
+          <div class="sel-btn" data-val="PM">PM</div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col grow"><label class="lbl" for="place">場所・プール</label><input type="text" id="place" placeholder="例: 〇〇プール"></div>
+      <div class="col w-time"><label class="lbl" for="targetTime">目標</label><input type="text" id="targetTime" placeholder="28.50"></div>
+      <div class="col w-time"><label class="lbl" for="officialTime">公式記録</label><input type="text" id="officialTime" placeholder="28.82"></div>
+    </div>
+    <div class="col">
+      <label class="lbl" for="d1">解析データ（自動引継 / 貼付）</label>
+      <textarea id="d1" rows="3" placeholder="直前の解析データが自動で入ります"></textarea>
+    </div>
+  </section>
+
+  <section class="sec-box">
+    <div class="box-title">2. コンディション <span class="legend">（△ イマイチ / ○ 普通 / ◎ 良い）</span></div>
+    <div id="cList"></div>
+  </section>
+
+  <section class="sec-box">
+    <div class="box-title">3. OCTAGON 8項目セルフチェック</div>
+    <div class="sub-title">技術・出力</div>
+    <div id="aListTech"></div>
+    <div class="sub-title">身体機能</div>
+    <div id="aListPhys"></div>
+  </section>
+
+  <section class="sec-box">
+    <div class="box-title">4. 気づきメモ</div>
+    <input type="text" id="memo" placeholder="泳ぎの感覚や気づいたことを自分の言葉でメモ">
+  </section>
+
+  <button type="button" id="ok" class="btn-3d is-primary save-btn">Sync Note に保存＆コピーする</button>
+  <div id="sendStatus" class="status-box">入力後「Sync Note に保存＆コピーする」を押してください</div>
+
+  <div class="footer-brand">octagon system / RewritEx — analyze_race Sync Note</div>
+</main>
+
+<div class="modal-bg" id="doneModal">
+  <div class="modal-card">
+    <div class="modal-head">冒険の書に 書きとめた！</div>
+    <button type="button" class="m-opt is-lit" data-act="result" data-btn="→ Resultへ移動"><span class="cur">▶</span>履歴とグラフを見る</button>
+    <button type="button" class="m-opt" data-act="top" data-btn="→ TOPへ移動"><span class="cur">▶</span>解析をする</button>
+    <button type="button" class="m-opt" data-act="edit" data-btn="→ 再編集"><span class="cur">▶</span>編集を続ける</button>
+    <button type="button" class="btn-3d is-primary m-go" id="mGoBtn">→ Resultへ移動</button>
+  </div>
+</div>
 <script src="common.js"></script>
 <script>
 (function () {
   "use strict";
-
   function $(id) { return document.getElementById(id); }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
-  function parseJson(raw, fb) {
-    if (!raw) return fb;
-    try { return JSON.parse(raw); } catch (e) { return fb; }
-  }
+  function parseJson(raw, fb) { if (!raw) return fb; try { return JSON.parse(raw); } catch (e) { return fb; } }
 
   var C4 = [
     { key: "HEAVY", label: "体の重さ" },
@@ -71,7 +136,6 @@
     { key: "PAIN", label: "痛み・違和感" }
   ];
   var C_OPTS = [{ val: 1, text: "△" }, { val: 2, text: "○" }, { val: 3, text: "◎" }];
-
   var A8_TECH = [
     { key: "CATCH", label: "1. キャッチ感度", opts: ["スカスカ", "まあまあ", "ガッチリ"] },
     { key: "PROPULSION", label: "2. 推進効率", opts: ["ズブズブ", "スイスイ", "グイグイ"] },
@@ -117,12 +181,8 @@
     var btns = g.querySelectorAll(".sel-btn");
     var sv = String(val);
     for (var i = 0; i < btns.length; i++) {
-      if (btns[i].getAttribute("data-val") === sv) {
-        btns[i].classList.add("active");
-        state[group][key] = group === "ampm" ? sv : Number(sv);
-      } else {
-        btns[i].classList.remove("active");
-      }
+      if (btns[i].getAttribute("data-val") === sv) { btns[i].classList.add("active"); state[group][key] = group === "ampm" ? sv : Number(sv); }
+      else btns[i].classList.remove("active");
     }
   }
 
@@ -140,98 +200,6 @@
     if (mTgt && mTgt[1] && !$("targetTime").value) $("targetTime").value = mTgt[1];
     if (mOff && mOff[1] && !$("officialTime").value) $("officialTime").value = mOff[1];
   }
-
-<script src="common.js"></script>
-<script>
-(function () {
-  "use strict";
-
-  function $(id) { return document.getElementById(id); }
-  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
-  function parseJson(raw, fb) {
-    if (!raw) return fb;
-    try { return JSON.parse(raw); } catch (e) { return fb; }
-  }
-
-  var C4 = [
-    { key: "HEAVY", label: "体の重さ" },
-    { key: "MOVE", label: "動きやすさ" },
-    { key: "MENTAL", label: "集中・メンタル" },
-    { key: "PAIN", label: "痛み・違和感" }
-  ];
-  var C_OPTS = [{ val: 1, text: "△" }, { val: 2, text: "○" }, { val: 3, text: "◎" }];
-
-  var A8_TECH = [
-    { key: "CATCH", label: "1. キャッチ感度", opts: ["スカスカ", "まあまあ", "ガッチリ"] },
-    { key: "PROPULSION", label: "2. 推進効率", opts: ["ズブズブ", "スイスイ", "グイグイ"] },
-    { key: "STABILITY", label: "3. 安定力（テンポ/リズム）", opts: ["バラバラ", "トントン", "いい感じ"] },
-    { key: "RECOVERY", label: "4. 回復力", opts: ["ヘトヘト", "じわっと", "パッと戻る"] }
-  ];
-  var A8_PHYS = [
-    { key: "CORE", label: "5. 体幹・安定性", opts: ["グラグラ", "ピンと", "ビシッと"] },
-    { key: "NEURAL", label: "6. 神経伝達", opts: ["モッサリ", "まずまず", "キレッキレ"] },
-    { key: "RELAX", label: "7. 脱力・連動", opts: ["カクカク", "そこそこ", "スルスル"] },
-    { key: "RANGE", label: "8. 可動域", opts: ["カチカチ", "しなやか", "のびのび"] }
-  ];
-
-  var state = { ampm: {}, cond: {}, axis: {} };
-  var editTargetKey = null;
-
-  function renderButtons() {
-    var i, j, html = "";
-    for (i = 0; i < C4.length; i++) {
-      html += '<div class="item-row"><div class="item-label">' + C4[i].label + '</div><div class="grid-3" data-group="cond" data-key="' + C4[i].key + '">';
-      for (j = 0; j < C_OPTS.length; j++) html += '<div class="sel-btn sym" data-val="' + C_OPTS[j].val + '">' + C_OPTS[j].text + "</div>";
-      html += "</div></div>";
-    }
-    $("cList").innerHTML = html;
-
-    var sets = [{ list: A8_TECH, id: "aListTech" }, { list: A8_PHYS, id: "aListPhys" }];
-    for (var s = 0; s < sets.length; s++) {
-      html = "";
-      var list = sets[s].list;
-      for (i = 0; i < list.length; i++) {
-        html += '<div class="item-row"><div class="item-label">' + list[i].label + '</div><div class="grid-3" data-group="axis" data-key="' + list[i].key + '">';
-        for (j = 0; j < list[i].opts.length; j++) html += '<div class="sel-btn" data-val="' + (j + 1) + '">' + list[i].opts[j] + "</div>";
-        html += "</div></div>";
-      }
-      $(sets[s].id).innerHTML = html;
-    }
-  }
-
-  function setSel(group, key, val) {
-    if (val === undefined || val === null || val === "") return;
-    var g = document.querySelector('[data-group="' + group + '"][data-key="' + key + '"]');
-    if (!g) return;
-    var btns = g.querySelectorAll(".sel-btn");
-    var sv = String(val);
-    for (var i = 0; i < btns.length; i++) {
-      if (btns[i].getAttribute("data-val") === sv) {
-        btns[i].classList.add("active");
-        state[group][key] = group === "ampm" ? sv : Number(sv);
-      } else {
-        btns[i].classList.remove("active");
-      }
-    }
-  }
-
-  function parseAnalysisText(text) {
-    if (!text) return;
-    var mId = text.match(/(?:ID|メンバーコード)\s*[:：]\s*([^\s/\n]+)/i);
-    var mDate = text.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);
-    var mTgt = text.match(/目標(?:タイム)?\s*[:：]\s*([0-9.:]+)/);
-    var mOff = text.match(/公式(?:記録)?\s*[:：]\s*([0-9.:]+)/) || text.match(/【(?:スプリント|短水路|長水路)[^】]*解析】\s*([0-9.:]+)/);
-    if (mId && mId[1] && !$("uid").value) $("uid").value = mId[1];
-    if (mDate && mDate[1]) {
-      var p = mDate[1].replace(/\//g, "-").split("-");
-      if (p.length === 3) $("mdate").value = p[0] + "-" + (p[1].length < 2 ? "0" + p[1] : p[1]) + "-" + (p[2].length < 2 ? "0" + p[2] : p[2]);
-    }
-    if (mTgt && mTgt[1] && !$("targetTime").value) $("targetTime").value = mTgt[1];
-    if (mOff && mOff[1] && !$("officialTime").value) $("officialTime").value = mOff[1];
-  }
-
   function restoreNote(sn) {
     if (!sn) return;
     if (sn.uid) $("uid").value = sn.uid;
@@ -335,10 +303,7 @@
 
   document.addEventListener("click", function (e) {
     var t = e.target;
-    while (t && t !== document) {
-      if (t.classList && t.classList.contains("sel-btn")) break;
-      t = t.parentNode;
-    }
+    while (t && t !== document) { if (t.classList && t.classList.contains("sel-btn")) break; t = t.parentNode; }
     if (!t || t === document) return;
     var g = t.parentNode, grp = g.getAttribute("data-group"), key = g.getAttribute("data-key"), raw = t.getAttribute("data-val");
     var wasActive = t.classList.contains("active");
@@ -397,9 +362,9 @@
     $("doneModal").classList.add("is-open");
   };
 
+  renderButtons();
+  initData();
   document.addEventListener("DOMContentLoaded", function () {
-    renderButtons();
-    initData();
     var idSel = $("octIdSel");
     if (idSel) idSel.addEventListener("change", function () { if (!editTargetKey) $("uid").value = idSel.value; });
   });
