@@ -57,13 +57,12 @@
   .pre { background: #090e1a; border: 1px solid #334155; border-radius: 4px; padding: 8px; font-size: 11px; white-space: pre-wrap; max-height: 240px; overflow-y: auto; line-height: 1.45; }
 </style>
 </head>
-<body>
 
+<body>
 <div id="octCommonHeader"></div>
 
 <main class="wrap">
   <h1 class="page-h1">Result</h1>
-
   <div class="guide-card">計測した区間速度と感覚の記録を振り返り、自分の泳ぎの傾向を確認できます。カード左の「×」で削除、右の「+」で詳細表示。</div>
 
   <div class="tab-row">
@@ -90,7 +89,6 @@
   <div class="footer-brand">octagon system / RewritEx — analyze_race Result</div>
 </main>
 
-<!-- シェア事前確認ダイアログ -->
 <div class="modal-bg" id="shareModal">
   <div class="modal-card">
     <div style="font-size:13px;font-weight:700;color:var(--accent-light);">以下の内容がシェアされます</div>
@@ -107,25 +105,17 @@
 <script>
 (function () {
   "use strict";
-
   function $(id) { return document.getElementById(id); }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function parseJson(raw, fb) {
-    if (!raw) return fb;
-    try { return JSON.parse(raw); } catch (e) { return fb; }
-  }
+  function parseJson(raw, fb) { if (!raw) return fb; try { return JSON.parse(raw); } catch (e) { return fb; } }
   function esc(s) {
     return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function (m) {
       return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m];
     });
   }
 
-  var logs = [];
-  var dist = "ALL";
-  var showLimit = 10;
-  var openMap = {};
-  var currentShareText = "";
+  var logs = [], dist = "ALL", showLimit = 10, openMap = {}, currentShareText = "";
 
   function fmtDate(iso) {
     if (!iso) return "-";
@@ -136,37 +126,81 @@
   }
 
   function normItem(raw, idx) {
-    var body = raw.summary_text || raw.modalText || raw.copyText || "";
     var sn = raw.syncNote || null;
+    var body = raw.summary_text || raw.modalText || raw.copyText || (sn && sn.analysisData) || "";
     var headM = body.match(/【[^】]*?(15m|25m|50m)[^】]*?\s+(Fr|Br|Ba|Fly|IM)[^】]*】\s*([0-9:.]+)s?/);
-    var tool = raw.tool_type && raw.tool_type !== "syncnote" ? raw.tool_type : (headM && headM[1] ? headM[1] : (body.indexOf("50m") >= 0 ? "50m" : (body.indexOf("15m") >= 0 ? "15m" : "25m")));
+    var tool = (raw.tool_type && raw.tool_type !== "syncnote") ? raw.tool_type : (headM && headM[1] ? headM[1] : (body.indexOf("50m") >= 0 ? "50m" : (body.indexOf("15m") >= 0 ? "15m" : "25m")));
     var stroke = raw.stroke || (headM && headM[2] ? headM[2] : "");
     var off = raw.officialTime || (sn && sn.officialTime) || (headM && headM[3] ? headM[3] : "");
     var dt = raw.date || (sn && sn.date) || fmtDate(raw.savedAt || raw.updatedAt);
     var slot = raw.timeSlot || (sn && sn.timeSlot) || "";
-    var place = raw.place || (sn && sn.place) || "";
     var uid = raw.swimmer_id || raw.id || (sn && sn.uid) || "OCT-0001";
     var lid = raw.log_id || raw.savedAt || ("IDX-" + idx);
-    return { lid: lid, uid: uid, tool: tool, stroke: stroke, off: off, dt: dt, slot: slot, place: place, body: body, sn: sn, memo: raw.memo || (sn && sn.memo) || "", step2: raw.step2_data || "", raw: raw };
+    return { lid: lid, uid: uid, tool: tool, stroke: stroke, off: off, dt: dt, slot: slot, body: body, csv: raw.csv || raw.csv_data || "", sn: sn, memo: raw.memo || (sn && sn.memo) || "", raw: raw };
   }
 
-  function extractSegs(body) {
+  function extractFromCsv(csvText) {
+    var uw = [], main = [];
+    var lines = String(csvText || "").split("\n");
+    for (var i = 0; i < lines.length; i++) {
+      var cols = lines[i].replace(/^\s+|\s+$/g, "").split(",");
+      if (cols.length < 13) continue;
+      var lap = parseFloat(cols[3]), brkT = parseFloat(cols[4]), brkD = parseFloat(cols[5]);
+      var p1 = parseFloat(cols[6]), p2 = parseFloat(cols[7]), p3 = parseFloat(cols[8]);
+      var dStr = cols[0] || "";
+      if (isNaN(lap) || lap <= 0) continue;
+
+      if (dStr.indexOf("15") >= 0) {
+        if (!isNaN(brkT) && !isNaN(brkD) && brkT > 0 && brkD > 0) uw.push({ n: "0-" + brkD + "m", v: brkD / brkT });
+        if (!isNaN(p2) && p2 > 0) {
+          main.push({ n: "0-12.5m", v: 12.5 / p2 });
+          if (lap > p2) main.push({ n: "12.5-15m", v: 2.5 / (lap - p2) });
+        }
+      } else if (dStr.indexOf("50") >= 0) {
+        if (i === 0 && !isNaN(brkT) && !isNaN(brkD) && brkT > 0 && brkD > 0) {
+          uw.push({ n: "0-" + brkD + "m", v: brkD / brkT });
+          if (!isNaN(p1) && p1 > brkT && 15 > brkD) uw.push({ n: brkD + "-15m", v: (15 - brkD) / (p1 - brkT) });
+        }
+        if (!isNaN(p1) && p1 > 0) main.push({ n: "0-15m", v: 15 / p1 });
+        if (!isNaN(p2) && p2 > p1) main.push({ n: "15-25m", v: 10 / (p2 - p1) });
+        if (!isNaN(p3) && p3 > p2) main.push({ n: "25-45m", v: 20 / (p3 - p2) });
+        if (!isNaN(p3) && lap > p3) main.push({ n: "45-50m", v: 5 / (lap - p3) });
+      } else {
+        if (i === 0 && !isNaN(brkT) && !isNaN(brkD) && brkT > 0 && brkD > 0) {
+          uw.push({ n: "0-" + brkD + "m", v: brkD / brkT });
+          if (!isNaN(p1) && p1 > brkT && 15 > brkD) uw.push({ n: brkD + "-15m", v: (15 - brkD) / (p1 - brkT) });
+        }
+        if (!isNaN(p1) && p1 > 0) main.push({ n: "0-15m", v: 15 / p1 });
+        if (!isNaN(p2) && p2 > p1) main.push({ n: "15-20m", v: 5 / (p2 - p1) });
+        if (!isNaN(p2) && lap > p2) main.push({ n: "20-25m", v: 5 / (lap - p2) });
+      }
+      break;
+    }
+    return { uw: uw, main: main };
+  }
+
+  function extractSegs(it) {
     var uwSegs = [], mainSegs = [];
-    var lines = String(body || "").split("\n");
+    var lines = String(it.body || "").split("\n");
+    var csvLines = [];
     for (var i = 0; i < lines.length; i++) {
       var ln = lines[i].replace(/^\s+|\s+$/g, "");
-      var m = ln.match(/^(?:・|└)\s*([^：:]+)[：:]\s*[0-9:.]+s?\s*（([0-9.]+)\s*m\/s/);
+      if (ln.split(",").length >= 13) csvLines.push(ln);
+      var m = ln.match(/(?:・|└)\s*([0-9.\-]+m)\s*[：:]\s*[0-9:.]+s?\s*[（(]([0-9.]+)\s*m\/s/);
       if (m && !isNaN(parseFloat(m[2]))) {
-        var obj = { n: m[1].replace(/^\s+|\s+$/g, ""), v: parseFloat(m[2]) };
-        if (ln.charAt(0) === "└") uwSegs.push(obj);
+        var obj = { n: m[1], v: parseFloat(m[2]) };
+        if (ln.indexOf("└") === 0) uwSegs.push(obj);
         else mainSegs.push(obj);
       }
+    }
+    if (mainSegs.length < 2 && (it.csv || csvLines.length > 0)) {
+      return extractFromCsv(it.csv || csvLines.join("\n"));
     }
     return { uw: uwSegs, main: mainSegs };
   }
 
   function calcStats(it) {
-    var segObj = extractSegs(it.body);
+    var segObj = extractSegs(it);
     var all = segObj.main.length >= 2 ? segObj.main : segObj.uw.concat(segObj.main);
     if (all.length < 2) return null;
 
@@ -179,9 +213,7 @@
         if (d < maxD) { maxD = d; dropI = i; }
       }
     }
-    var avgV = sumV / all.length;
-    var lastD = all[all.length - 1].v - all[all.length - 2].v;
-    return { uw: segObj.uw, main: segObj.main, all: all, maxI: maxI, maxV: maxV, dropI: dropI, maxD: maxD, lastD: lastD, avgV: avgV };
+    return { uw: segObj.uw, main: segObj.main, all: all, maxI: maxI, maxV: maxV, dropI: dropI, maxD: maxD, lastD: all[all.length - 1].v - all[all.length - 2].v, avgV: sumV / all.length };
   }
 
   function buildPaneHtml(title, segs, scale, avgV) {
@@ -203,17 +235,12 @@
     if (!st) return "";
     var scale = Math.max(2.6, Math.ceil(st.maxV * 10) / 10 + 0.2);
     var title = (it.tool + " " + it.stroke).replace(/^\s+|\s+$/g, "") + " 区間別平均速度";
-    var leftPane = buildPaneHtml("浮上・水中", st.uw, scale, st.avgV);
-    var rightPane = buildPaneHtml("全体区間", st.main, scale, st.avgV);
-
-    return '<div class="vel">' +
-      '<div style="font-size:13px;font-weight:700;margin-bottom:6px;">' + esc(title) + "</div>" +
-      '<div class="grid4">' +
+    return '<div class="vel"><div style="font-size:13px;font-weight:700;margin-bottom:6px;">' + esc(title) + '</div><div class="grid4">' +
       '<div class="stat"><span>合計</span><b>' + esc(it.off ? it.off + "s" : "-") + "</b></div>" +
       '<div class="stat"><span>最高速度</span><b class="peak">' + st.maxV.toFixed(2) + "m/s</b><span>" + esc(st.all[st.maxI].n) + "</span></div>" +
       '<div class="stat"><span>最大減速</span><b class="drop">' + (st.dropI >= 0 ? st.maxD.toFixed(2) : "0.00") + "</b><span>" + esc(st.dropI >= 0 ? st.all[st.dropI].n : "-") + "</span></div>" +
       '<div class="stat"><span>ラスト</span><b class="' + (st.lastD < 0 ? "drop" : "") + '">' + (st.lastD >= 0 ? "+" : "") + st.lastD.toFixed(2) + "</b><span>" + esc(st.all[st.all.length - 1].n) + "</span></div>" +
-      '</div><div class="chart-split">' + leftPane + rightPane + "</div></div>";
+      '</div><div class="chart-split">' + buildPaneHtml("浮上・水中", st.uw, scale, st.avgV) + buildPaneHtml("全体区間", st.main, scale, st.avgV) + "</div></div>";
   }
 
   function memoOnlyText(it) {
@@ -272,17 +299,13 @@
     for (var j = 0; j < slice.length; j++) {
       var item = slice[j], isOpen = !!openMap[item.lid];
       var tStr = item.off ? item.off + "s" : "-";
-      html += '<div class="card' + (isOpen ? " open" : "") + '">';
-      html += '<div class="c-head">';
+      html += '<div class="card' + (isOpen ? " open" : "") + '"><div class="c-head">';
       html += '<button type="button" class="c-del" data-act="del" data-id="' + esc(item.lid) + '" aria-label="削除">×</button>';
       html += '<div class="c-info" data-act="tog" data-id="' + esc(item.lid) + '"><span class="badge">' + esc(item.tool + " " + item.stroke) + "</span>" + esc(item.dt + " " + item.slot) + ' ｜ <b style="color:var(--accent-light);">' + esc(tStr) + "</b></div>";
-      html += '<button type="button" class="c-tog" data-act="tog" data-id="' + esc(item.lid) + '">' + (isOpen ? "-" : "+") + "</button>";
-      html += "</div>";
-      html += '<div class="c-body">' + chartHtml(item);
-      html += '<div class="memo-view">' + esc(memoOnlyText(item)) + "</div>";
+      html += '<button type="button" class="c-tog" data-act="tog" data-id="' + esc(item.lid) + '">' + (isOpen ? "-" : "+") + "</button></div>";
+      html += '<div class="c-body">' + chartHtml(item) + '<div class="memo-view">' + esc(memoOnlyText(item)) + "</div>";
       html += '<div class="grid2"><button type="button" class="act-btn" data-act="share" data-id="' + esc(item.lid) + '">シェアする</button>';
-      html += '<button type="button" class="act-btn sub" data-act="edit" data-id="' + esc(item.lid) + '">Sync Noteで編集</button></div>';
-      html += "</div></div>";
+      html += '<button type="button" class="act-btn sub" data-act="edit" data-id="' + esc(item.lid) + '">Sync Noteで編集</button></div></div></div>';
     }
     $("list").innerHTML = html;
   }
@@ -302,10 +325,7 @@
 
   $("list").onclick = function (e) {
     var t = e.target;
-    while (t && t !== $("list")) {
-      if (t.getAttribute("data-act")) break;
-      t = t.parentNode;
-    }
+    while (t && t !== $("list")) { if (t.getAttribute("data-act")) break; t = t.parentNode; }
     if (!t || t === $("list")) return;
     var act = t.getAttribute("data-act"), id = t.getAttribute("data-id");
 
@@ -350,9 +370,9 @@
     }
   };
 
+  logs = parseJson(lsGet("oct_logs_v1"), []);
+  render();
   document.addEventListener("DOMContentLoaded", function () {
-    logs = parseJson(lsGet("oct_logs_v1"), []);
-    render();
     var idSel = $("octIdSel");
     if (idSel) idSel.addEventListener("change", function () { showLimit = 10; render(); });
   });
