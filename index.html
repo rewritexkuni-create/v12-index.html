@@ -11,17 +11,15 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; min-height: 100dvh; background: #070b14; color: #f8fafc; font-family: "DotGothic16", ui-monospace, monospace; letter-spacing: 0.06em; overflow-x: hidden; }
   .hidden { display: none !important; }
-
-  .screen { position: relative; z-index: 10; min-height: 100dvh; max-width: 560px; margin: 0 auto; padding: 20px 16px; display: flex; flex-direction: column; justify-content: space-between; }
-  .foot-brand { font-size: 11px; color: #64748b; text-align: right; padding-right: 6px; margin-left: auto; }
-
+  .screen { position: relative; z-index: 10; min-height: 100dvh; max-width: 560px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+  .foot-brand { font-size: 11px; color: #64748b; text-align: right; padding-right: 4px; margin-left: auto; }
   .cur { display: inline-block; width: 18px; color: #38bdf8; opacity: 0; flex-shrink: 0; }
   #loginScreen .cur { color: #f8fafc; }
   .is-lit .cur { opacity: 1; }
   .is-blink .cur { opacity: 1; animation: curBlink 0.7s steps(2, start) infinite; }
   @keyframes curBlink { 50% { opacity: 0.15; } }
 
-  /* ① ログイン画面（モノクロ・レトロゲーム時代） */
+  /* ① ログイン画面 */
   .login-center { position: relative; width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; align-items: center; }
   .login-center.is-form-open { margin: 8px auto auto; }
   .login-center.is-form-open .login-head { margin-bottom: 10px; }
@@ -33,10 +31,8 @@
   .login-head .app-title { font-size: 20px; font-weight: 700; color: #f8fafc; letter-spacing: 0.1em; }
   .login-menu { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 4px; transition: opacity 0.8s ease; }
   .is-intro { opacity: 0; transform: translateY(8px); pointer-events: none; }
-
   .cmd { width: 100%; height: 42px; line-height: 42px; background: transparent; border: 0; color: #94a3b8; font-family: inherit; font-size: 16px; text-align: left; padding: 0 6px; cursor: pointer; display: flex; align-items: center; }
   .cmd.is-lit, .cmd.is-blink { color: #f8fafc; }
-
   .panel { width: 100%; max-width: 340px; border-top: 2px dashed #475569; padding-top: 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
   .fields { display: flex; flex-direction: column; gap: 8px; }
   .field-row { display: flex; align-items: center; }
@@ -46,46 +42,39 @@
   .in:focus { border-color: #f8fafc; }
   .err { font-size: 12px; color: #f8fafc; padding-left: 18px; }
   .done-box { width: 100%; max-width: 340px; border-top: 2px dashed #475569; padding-top: 16px; margin-top: 10px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; line-height: 1.7; color: #e2e8f0; }
-  /* 共通ローディングオーバーレイ（ログイン・TOP出発共通） */
+
+  /* ② TOP画面・モーダル */
   .load-ov { position: fixed; inset: 0; z-index: 40; background: #070b14; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
   #loadCanvas { image-rendering: pixelated; width: 144px; height: 48px; }
   .load-msg { font-size: 14px; color: #f8fafc; animation: curBlink 0.55s steps(2, start) infinite; }
-
-  /* ② TOP画面（次世代カラー・Win95時代） */
   .top-wm { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 1; opacity: 0.11; }
   #wmCanvas { image-rendering: pixelated; width: 260px; height: 260px; }
-  .top-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 10px; border-bottom: 2px solid #38bdf8; flex-wrap: nowrap; }
-  .top-head-l { display: flex; align-items: center; gap: 6px; min-width: 0; flex-shrink: 1; }
-  .top-head-titles { min-width: 0; white-space: nowrap; }
-  .top-badge { padding: 2px 6px; font-size: 11px; background: #000080; border-top: 2px solid #93c5fd; border-left: 2px solid #93c5fd; border-right: 2px solid #090d16; border-bottom: 2px solid #090d16; color: #fff; flex-shrink: 0; white-space: nowrap; }
-  .top-head .app-sub { font-size: 11px; color: #cbd5e1; font-weight: 700; line-height: 1.2; white-space: nowrap; }
-  .top-head .app-title { font-size: 15px; color: #38bdf8; font-weight: 700; line-height: 1.25; text-shadow: 0 0 10px rgba(56, 189, 248, 0.35); white-space: nowrap; }
-  .top-stat { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #7dd3fc; flex-shrink: 0; white-space: nowrap; }
+  .top-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 8px; border-bottom: 2px solid #38bdf8; }
+  .top-head-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .top-badge { padding: 2px 6px; font-size: 11px; background: #000080; border: 2px solid #93c5fd; color: #fff; flex-shrink: 0; }
+  .top-head .app-sub { font-size: 11px; color: #cbd5e1; font-weight: 700; line-height: 1.2; }
+  .top-head .app-title { font-size: 15px; color: #38bdf8; font-weight: 700; line-height: 1.25; }
+  .top-stat { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #7dd3fc; flex-shrink: 0; }
   .top-id { background: #1e293b; border: 1px solid #38bdf8; padding: 2px 5px; color: #f8fafc; }
-  .top-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 14px 0; }
-
-  .win95-box { background: rgba(15, 23, 42, 0.92); border-top: 2px solid #cbd5e1; border-left: 2px solid #cbd5e1; border-right: 2px solid #020617; border-bottom: 2px solid #020617; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.8); padding: 3px; }
-  .win95-bar { background: linear-gradient(90deg, #000080 0%, #1084d0 100%); color: #fff; font-size: 13px; padding: 5px 8px; margin-bottom: 6px; }
-  .win95-body { padding: 4px 6px 6px; }
-
-  .t-cmd { width: 100%; height: 46px; line-height: 46px; background: transparent; border: 1px solid transparent; color: #cbd5e1; font-family: inherit; font-size: 15px; text-align: left; padding: 0 8px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
-  .t-cmd-l { display: flex; align-items: center; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .t-cmd .ico { font-size: 14px; flex-shrink: 0; margin-left: 4px; }
-  .t-cmd.is-blink, .t-cmd.is-lit { color: #ffffff; border-color: rgba(56, 189, 248, 0.65); background: rgba(2, 132, 199, 0.24); }
+  .top-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 8px 0; }
+  .win95-box { background: rgba(15, 23, 42, 0.92); border-top: 2px solid #cbd5e1; border-left: 2px solid #cbd5e1; border-right: 2px solid #020617; border-bottom: 2px solid #020617; padding: 3px; }
+  .win95-bar { background: linear-gradient(90deg, #000080 0%, #1084d0 100%); color: #fff; font-size: 12px; padding: 4px 8px; margin-bottom: 2px; }
+  .win95-body { padding: 2px 6px; }
+  .t-cmd { width: 100%; height: 38px; line-height: 38px; background: transparent; border: 1px solid transparent; color: #cbd5e1; font-family: inherit; font-size: 14px; text-align: left; padding: 0 6px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+  .t-cmd-l { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+  .t-cmd .ico { font-size: 13px; flex-shrink: 0; margin-left: 4px; }
+  .t-cmd.is-blink, .t-cmd.is-lit { color: #fff; border-color: rgba(56, 189, 248, 0.65); background: rgba(2, 132, 199, 0.24); }
   .t-cmd.is-lock { color: #64748b; }
-  .t-cmd.is-off { color: #475569; cursor: default; }
-  .t-cmd.is-blank { cursor: default; }
-
+  .t-cmd.is-off { color: #475569; filter: grayscale(100%); opacity: 0.6; cursor: default; pointer-events: none; }
   .modal-bg { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.84); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .modal-win { width: 100%; max-width: 380px; }
   .modal-txt { font-size: 13px; line-height: 1.7; color: #e2e8f0; margin-bottom: 12px; }
   .m-btns { display: flex; gap: 8px; }
-  .m-btn { flex: 1; height: 42px; background: #1e293b; border-top: 2px solid #94a3b8; border-left: 2px solid #94a3b8; border-right: 2px solid #020617; border-bottom: 2px solid #020617; color: #fff; font-family: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .m-btn { flex: 1; height: 42px; background: #1e293b; border-top: 2px solid #94a3b8; border-left: 2px solid #94a3b8; border-right: 2px solid #020617; border-bottom: 2px solid #020617; color: #fff; font-family: inherit; font-size: 13px; cursor: pointer; }
   .m-btn.is-pri { background: #0284c7; border-top-color: #bae6fd; border-left-color: #bae6fd; }
-
-  .top-foot { padding-top: 10px; border-top: 1px solid #334155; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  .foot-btns { display: flex; gap: 6px; flex-shrink: 0; }
-  .btn-out { height: 32px; padding: 0 10px; background: #1e293b; border-top: 2px solid #94a3b8; border-left: 2px solid #94a3b8; border-right: 2px solid #020617; border-bottom: 2px solid #020617; color: #f1f5f9; font-family: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; }
+  .top-foot { padding-top: 8px; border-top: 1px solid #334155; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .foot-btns { display: flex; gap: 6px; }
+  .btn-out { height: 32px; padding: 0 10px; background: #1e293b; border-top: 2px solid #94a3b8; border-left: 2px solid #94a3b8; border-right: 2px solid #020617; border-bottom: 2px solid #020617; color: #f1f5f9; font-family: inherit; font-size: 11px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -102,7 +91,7 @@
         <button type="button" class="cmd is-blink" id="cmdCont"><span class="cur">▶</span>つづきから</button>
         <button type="button" class="cmd" id="cmdFirst"><span class="cur">▶</span>はじめて</button>
       </div>
-      <!-- つづきから -->
+
       <div class="panel hidden" id="panCont">
         <div class="fields">
           <div class="field-row is-blink" id="rowEmail">
@@ -118,7 +107,6 @@
         <button type="button" class="cmd" id="btnStart"><span class="cur">▶</span>はじめる</button>
       </div>
 
-      <!-- はじめて -->
       <div class="panel hidden" id="panFirst">
         <div>
           <button type="button" class="cmd is-blink" id="subTut"><span class="cur">▶</span>チュートリアルを見る</button>
@@ -132,7 +120,6 @@
         <button type="button" class="cmd is-blink" id="btnFirstGo"><span class="cur">▶</span>はじめる</button>
       </div>
 
-      <!-- 登録完了 -->
       <div class="done-box hidden" id="panDone">
         <div style="color:#f8fafc;font-weight:700;">トウロク カンリョウ！</div>
         <div id="doneInfo"></div>
@@ -141,7 +128,6 @@
     </div>
     <div class="foot-brand">octagon system / RewritEx — analyze_race v1.3</div>
   </div>
-
   <!-- TOP画面（カラー・Win95時代） -->
   <div class="screen hidden" id="topScreen">
     <div class="top-wm"><canvas id="wmCanvas" width="32" height="32"></canvas></div>
@@ -156,22 +142,34 @@
       <div class="top-stat"><span class="top-id" id="topId">OCT-0001</span><span id="topRem"></span></div>
     </div>
 
-        <div class="top-main">
+    <div class="top-main">
       <div class="win95-box">
-        <div class="win95-bar">① 解析（ステージ選択）</div>
+        <div class="win95-bar">■ 解析</div>
         <div class="win95-body">
           <button type="button" class="t-cmd is-blink" data-url="15sprint.html" data-lock="0"><span class="t-cmd-l"><span class="cur">▶</span>15m スプリント計測</span><span class="ico"></span></button>
-          <button type="button" class="t-cmd" data-url="25race.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>25m 短水路レース・練習計測</span><span class="ico">🔒</span></button>
-          <button type="button" class="t-cmd" data-url="50race.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>50m 長水路レース・練習計測</span><span class="ico">🔒</span></button>
+          <button type="button" class="t-cmd" data-url="25race.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>25m レース計測</span><span class="ico">🔒</span></button>
+          <button type="button" class="t-cmd" data-url="50race.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>50m レース計測</span><span class="ico">🔒</span></button>
         </div>
       </div>
 
       <div class="win95-box">
-        <div class="win95-bar">②〜④ ノート・記録・未来予測</div>
+        <div class="win95-bar">■ 感覚の同期と記録</div>
         <div class="win95-body">
-          <button type="button" class="t-cmd" data-url="syncnote.html" data-lock="0"><span class="t-cmd-l"><span class="cur">▶</span>感覚の同期と記録（Sync Note）</span><span class="ico"></span></button>
-          <button type="button" class="t-cmd" data-url="result.html" data-lock="0"><span class="t-cmd-l"><span class="cur">▶</span>記録とグラフ（Result）</span><span class="ico"></span></button>
-          <div class="t-cmd is-off" aria-disabled="true"><span class="t-cmd-l"><span class="cur">▶</span>未来予測（Rewrite Log）</span><span class="ico">🔒</span></div>
+          <button type="button" class="t-cmd" data-url="syncnote.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>Sync Note</span><span class="ico">🔒</span></button>
+        </div>
+      </div>
+
+      <div class="win95-box">
+        <div class="win95-bar">■ 履歴とグラフ</div>
+        <div class="win95-body">
+          <button type="button" class="t-cmd" data-url="result.html" data-lock="1"><span class="t-cmd-l"><span class="cur">▶</span>Result</span><span class="ico">🔒</span></button>
+        </div>
+      </div>
+
+      <div class="win95-box">
+        <div class="win95-bar">■ 未来予測</div>
+        <div class="win95-body">
+          <div class="t-cmd is-off" aria-disabled="true"><span class="t-cmd-l"><span class="cur">▶</span>Rewrite Log</span><span class="ico">🔒</span></div>
         </div>
       </div>
     </div>
@@ -185,18 +183,16 @@
     </div>
   </div>
 
-  <!-- 共通ローディング画面（1つだけ流用） -->
   <div class="load-ov hidden" id="loadOv">
     <canvas id="loadCanvas" width="48" height="16"></canvas>
     <div class="load-msg">ヨミコミチュウ...</div>
   </div>
 
-  <!-- 鍵モーダル -->
   <div class="modal-bg hidden" id="lockModal">
     <div class="win95-box modal-win">
       <div class="win95-bar">🔒 鍵がかかっています</div>
       <div class="win95-body">
-        <p class="modal-txt">体験枠では15m計測（月3回・ヒント表示）・Sync Note・Resultまで利用できます。25m・50mの解錠は本登録（Lite / Standard）が必要です。</p>
+        <p class="modal-txt">体験枠では15m計測（月3回・ヒント表示）まで利用できます。25m・50m・Sync Note・Resultの解錠は本登録（Lite / Standard）が必要です。</p>
         <div class="m-btns">
           <button type="button" class="m-btn" id="mClose">閉じる</button>
           <a href="upgrade.html" class="m-btn is-pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">申し込みページへ</a>
