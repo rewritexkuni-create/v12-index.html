@@ -13,7 +13,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 input[type=number]{-moz-appearance:textfield}
 .wrap{padding:8px 8px 0;display:flex;flex-direction:column;gap:8px;max-width:100vw;overflow-x:hidden}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.file-btn{background:#0284c7;color:#fff;padding:8px 12px;border-radius:6px;font-weight:700;font-size:14px;border:1px solid rgba(255,255,255,0.3);border-bottom:3px solid #0369a1;cursor:pointer;display:inline-flex;align-items:center}
+.file-btn{background:#0284c7;color:#fff;padding:8px 12px;border-radius:6px;font-weight:700;font-size:16px;border:1px solid rgba(255,255,255,0.3);border-bottom:3px solid #0369a1;cursor:pointer;display:inline-flex;align-items:center}
 .file-btn.selected{background:#0369a1;border-color:#38bdf8}
 .stg{display:contents}
 video{width:100%;max-height:38vh;background:#000;border-radius:4px}
@@ -21,7 +21,7 @@ video{width:100%;max-height:38vh;background:#000;border-radius:4px}
 .pd .btn-3d{width:100%;padding:4px 2px;border-color:rgba(255,255,255,0.28);border-bottom-color:rgba(0,0,0,0.8)}
 .pd .btn-3d small{color:#e2e8f0;margin-top:2px}
 .sp2{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.sp2 .btn-3d{font-size:12px}
+.sp2 .btn-3d{font-size:14px}
 @media (orientation:landscape){
   .stg{display:grid;grid-template-columns:136px 1fr 136px;grid-template-rows:repeat(4,1fr);gap:6px;height:62vh;min-height:210px}
   video{grid-column:2;grid-row:1/5;height:100%;max-height:none}
@@ -40,23 +40,23 @@ video{width:100%;max-height:38vh;background:#000;border-radius:4px}
 .sc-arr.is-l{left:2px}
 .sc-arr.is-r{right:2px}
 .sc-arr.is-on{opacity:1}
-table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px;white-space:nowrap}
 td,th{border-bottom:1px solid #333;padding:6px 8px;text-align:left}
 td:nth-child(6),th:nth-child(6){border-right:2px solid #0284c7;padding-right:10px}
 td:nth-child(7),th:nth-child(7){padding-left:10px}
 .num-cell,td input{display:inline-flex;align-items:center;justify-content:flex-end;width:62px;height:30px;padding:4px 5px;font-size:16px;text-align:right;background:#111;border:1px solid #555;color:#38bdf8;border-radius:4px;cursor:pointer;vertical-align:middle;font-variant-numeric:tabular-nums}
 .num-cell.active-cell,td input.active-cell{border-color:#38bdf8;background:#0c4a6e;box-shadow:0 0 0 2px rgba(56,189,248,0.5);color:#fff}
 .num-cell.err,td input.err{border-color:#ef4444;background:#450a0a;color:#fca5a5}
-.unit{font-size:11px;color:#94a3b8;margin-left:3px}
-.del{background:#7f1d1d;color:#fff;padding:4px 7px;margin-right:5px;font-size:12px;border:0;border-radius:4px;cursor:pointer}
-.tbl-note{font-size:11px;color:#94a3b8;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.unit{font-size:13px;color:#94a3b8;margin-left:3px}
+.del{background:#7f1d1d;color:#fff;padding:4px 7px;margin-right:5px;font-size:14px;border:0;border-radius:4px;cursor:pointer}
+.tbl-note{font-size:14px;color:#94a3b8;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
 .sel-badge{color:#38bdf8;font-weight:700}
-.box{border-left:4px solid #38bdf8;font-size:13px;line-height:1.65;white-space:pre-line}
+.box{border-left:4px solid #38bdf8;font-size:15px;line-height:1.65;white-space:pre-line}
 .ov-bg{position:fixed;inset:0;background:rgba(10,10,10,0.85);display:none;align-items:center;justify-content:center;padding:16px;z-index:120}
 .sum-mdl{background:#18181b;border:1px solid #38bdf8;padding:16px;border-radius:8px;width:100%;max-width:460px;max-height:85vh;display:flex;flex-direction:column;gap:10px}
 .sum-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #333;padding-bottom:8px}
-.sum-title{font-size:15px;font-weight:700;color:#38bdf8}
-.sum-body{background:#111;border:1px solid #333;border-radius:6px;padding:10px;font-size:13px;line-height:1.65;white-space:pre-line;overflow-y:auto;flex:1;font-variant-numeric:tabular-nums}
+.sum-title{font-size:17px;font-weight:700;color:#38bdf8}
+.sum-body{background:#111;border:1px solid #333;border-radius:6px;padding:10px;font-size:15px;line-height:1.65;white-space:pre-line;overflow-y:auto;flex:1;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -66,7 +66,7 @@ td:nth-child(7),th:nth-child(7){padding-left:10px}
     <label class="file-btn" id="fbtn"><span id="flbl">動画を選ぶ</span><input type="file" id="vi" accept="video/*" style="display:none"></label>
     <select id="ln"><option value="">レーン</option><option value="1L">1L</option><option value="2L">2L</option><option value="3L">3L</option><option value="4L">4L</option><option value="5L">5L</option><option value="6L">6L</option><option value="7L">7L</option><option value="8L">8L</option></select>
     <select id="st"><option value="Fr">Fr</option><option value="Ba">Ba</option><option value="Fly">Fly</option><option value="Br">Br</option></select>
-    <span style="font-size:13px">目標(秒):</span><input type="number" step="0.01" inputmode="decimal" id="tgS" placeholder="6.85" style="width:72px">
+    <span style="font-size:15px">目標(秒):</span><input type="number" step="0.01" inputmode="decimal" id="tgS" placeholder="6.85" style="width:72px">
   </div>
   <div class="stg">
     <video id="v" controls playsinline webkit-playsinline muted></video>
@@ -163,7 +163,6 @@ $('slw').onclick=()=>{spdIdx=(spdIdx+1)%3;v.playbackRate=spds[spdIdx];$('slw').t
 $('bk').onclick=()=>{v.pause();v.currentTime=Math.max(0,v.currentTime-0.05);};
 $('fw').onclick=()=>{v.pause();v.currentTime+=0.05;};
 $('ln').onchange=up;$('st').onchange=up;$('tgS').onchange=up;
-
 $('bs').onclick=()=>{clearSel();C.s=v.currentTime;up();};
 $('be').onclick=()=>{if(!applySel('ent')){if(C.s==null)C.s=v.currentTime;C.ent=Math.max(0,v.currentTime-C.s);up();}};
 $('bb').onclick=()=>{if(!applySel('b')){if(C.s==null)C.s=v.currentTime;C.b=Math.max(0,v.currentTime-C.s);up();}};
