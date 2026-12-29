@@ -8,40 +8,42 @@
 <style>
   .wrap { max-width: 640px; margin: 0 auto; padding: 10px 10px 28px; display: flex; flex-direction: column; gap: 10px; }
   .guide-card { background: var(--bg-card); border: 1px solid var(--border-light); border-left: 4px solid var(--accent-light); border-radius: 6px; padding: 10px 12px; }
-  .guide-card-title { font-size: 14px; font-weight: 700; color: var(--accent-light); margin-bottom: 4px; }
-  .guide-card-text { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+  .guide-card-title { font-size: 16px; font-weight: 700; color: var(--accent-light); margin-bottom: 4px; }
+  .guide-card-text { font-size: 15px; color: var(--text-sub); line-height: 1.5; }
   .sec-box { background: var(--bg-card); border: 1px solid var(--border-light); border-left: 3px solid var(--accent-light); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
   .box-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .box-title { font-size: 14px; font-weight: 700; color: var(--accent-light); }
-  .legend { font-size: 11px; color: var(--text-sub); font-weight: 400; }
-  .edit-badge { display: none; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent-main); border: 1px solid var(--accent-light); border-radius: 4px; padding: 2px 6px; }
+  .box-title { font-size: 16px; font-weight: 700; color: var(--accent-light); }
+  .legend { font-size: 14px; color: var(--text-sub); font-weight: 400; }
+  .edit-badge { display: none; font-size: 14px; font-weight: 700; color: #fff; background: var(--accent-main); border: 1px solid var(--accent-light); border-radius: 4px; padding: 2px 6px; }
   .edit-badge.is-show { display: inline-block; }
-  .sub-title { font-size: 12px; font-weight: 700; color: var(--text-sub); border-bottom: 1px solid var(--border-light); padding-bottom: 3px; }
+  .sub-title { font-size: 15px; font-weight: 700; color: var(--text-sub); border-bottom: 1px solid var(--border-light); padding-bottom: 3px; }
   .row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
   .col { display: flex; flex-direction: column; gap: 4px; }
   .grow { flex: 1; min-width: 120px; }
   .w-id { width: 124px; }
   .w-ampm { width: 104px; }
   .w-time { width: 86px; }
-  .lbl { font-size: 11px; color: var(--text-sub); font-weight: 700; }
+  .lbl { font-size: 14px; color: var(--text-sub); font-weight: 700; }
   .wrap input, .wrap textarea { width: 100%; }
   .wrap input { height: 40px; }
   .wrap textarea { min-height: 72px; resize: vertical; }
   .item-row { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-bottom: 1px solid rgba(100,116,139,0.3); }
   .item-row:last-child { border-bottom: none; padding-bottom: 0; }
-  .item-label { font-size: 13px; font-weight: 700; }
+  .item-label { font-size: 16px; font-weight: 700; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
-  .sel-btn { height: 40px; background: var(--bg-input); color: var(--text-sub); border: 1px solid var(--border-light); border-bottom: 2px solid #020617; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; cursor: pointer; user-select: none; }
-  .sel-btn.sym { font-size: 16px; }
+  .sel-btn { height: 40px; background: var(--bg-input); color: var(--text-sub); border: 1px solid var(--border-light); border-bottom: 2px solid #020617; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; cursor: pointer; user-select: none; }
+  .sel-btn.sym { font-size: 18px; }
   .sel-btn.active { background: var(--accent-main); color: #fff; border-color: var(--accent-light); border-bottom-color: var(--accent-dark); }
-  .save-btn { width: 100%; flex-direction: row; font-size: 14px; }
-  .status-box { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 6px; padding: 10px; font-size: 12px; font-weight: 700; color: var(--text-sub); text-align: center; }
+  .summary-box { background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 5px; padding: 8px 10px; font-size: 15px; line-height: 1.5; }
+  .save-btn { width: 100%; flex-direction: row; font-size: 16px; }
+  .status-box { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 6px; padding: 10px; font-size: 15px; font-weight: 700; color: var(--text-sub); text-align: center; }
   .modal-bg { position: fixed; inset: 0; z-index: 120; background: rgba(0, 0, 0, 0.85); display: none; align-items: center; justify-content: center; padding: 16px; }
   .modal-bg.is-open { display: flex; }
   .modal-card { width: 100%; max-width: 360px; background: var(--bg-card); border: 2px solid var(--accent-light); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-  .modal-head { font-size: 15px; font-weight: 700; color: var(--accent-light); text-align: center; padding-bottom: 6px; border-bottom: 1px solid var(--border-light); }
-  .modal-card .btn-3d { width: 100%; flex-direction: row; font-size: 14px; }
+  .modal-head { font-size: 17px; font-weight: 700; color: var(--accent-light); text-align: center; padding-bottom: 6px; border-bottom: 1px solid var(--border-light); }
+  .modal-card .btn-3d { width: 100%; flex-direction: row; font-size: 16px; }
+  .footer-brand { font-size: 14px; }
 </style>
 </head>
 <body>
@@ -52,7 +54,6 @@
     <div class="guide-card-title">【成長のキーは、ひとつの気づきから】</div>
     <div class="guide-card-text">解析結果に、体調や感覚を残してみよう。自分が感じたことを自分の言葉で記録することが大切。（すべて任意入力）</div>
   </section>
-
   <section class="sec-box">
     <div class="box-head">
       <div class="box-title">1. 基本情報</div>
@@ -95,6 +96,8 @@
     <div id="aListPhys"></div>
   </section>
 
+  <div id="summaryPreview" class="summary-box">ー状態で、技術はー、機能はーという感覚だった。</div>
+
   <section class="sec-box">
     <div class="box-title">4. 気づきメモ</div>
     <input type="text" id="memo" placeholder="泳ぎの感覚や気づいたことを自分の言葉でメモ">
@@ -105,7 +108,6 @@
 
   <div class="footer-brand">octagon system / RewritEx — analyze_race Sync Note</div>
 </main>
-
 <div class="modal-bg" id="doneModal">
   <div class="modal-card">
     <div class="modal-head">冒険の書に 書きとめた！</div>
@@ -147,6 +149,22 @@
   var state = { ampm: {}, cond: {}, axis: {} };
   var editTargetKey = null;
 
+  function buildSummary() {
+    var i, v, cTxt = "ー", tTxt = "ー", pTxt = "ー";
+    for (i = 0; i < C4.length; i++) {
+      v = state.cond[C4[i].key];
+      if (v) { cTxt = C4[i].label + C_OPTS[v - 1].text; break; }
+    }
+    for (i = 0; i < A8_TECH.length; i++) {
+      v = state.axis[A8_TECH[i].key];
+      if (v) { tTxt = A8_TECH[i].opts[v - 1]; break; }
+    }
+    for (i = 0; i < A8_PHYS.length; i++) {
+      v = state.axis[A8_PHYS[i].key];
+      if (v) { pTxt = A8_PHYS[i].opts[v - 1]; break; }
+    }
+    return cTxt + "状態で、技術は" + tTxt + "、機能は" + pTxt + "という感覚だった。";
+  }
   function renderButtons() {
     var i, j, html = "";
     for (i = 0; i < C4.length; i++) {
@@ -208,8 +226,8 @@
     var i, allAxis = A8_TECH.concat(A8_PHYS);
     if (sn.condition) for (i = 0; i < C4.length; i++) setSel("cond", C4[i].key, sn.condition[C4[i].key]);
     if (sn.octagon8) for (i = 0; i < allAxis.length; i++) setSel("axis", allAxis[i].key, sn.octagon8[allAxis[i].key]);
+    $("summaryPreview").textContent = buildSummary();
   }
-
   function getParam(name) {
     var s = (location.search || "").replace(/^\?/, "");
     if (!s) return "";
@@ -306,6 +324,7 @@
     for (var i = 0; i < kids.length; i++) kids[i].classList.remove("active");
     if (wasActive) delete state[grp][key];
     else { t.classList.add("active"); state[grp][key] = grp === "ampm" ? raw : Number(raw); }
+    $("summaryPreview").textContent = buildSummary();
   });
 
   $("d1").addEventListener("input", function (e) { parseAnalysisText(e.target.value); });
@@ -316,21 +335,20 @@
 
   $("ok").onclick = function () {
     var trim = function (s) { return s.replace(/^\s+|\s+$/g, ""); };
-    var condCopy = {}, axisCopy = {}, cList = [], aList = [], i;
+    var condCopy = {}, axisCopy = {}, i;
     for (i = 0; i < C4.length; i++) {
       var ck = C4[i].key;
       if (state.cond[ck] !== undefined) condCopy[ck] = state.cond[ck];
-      cList.push(ck + ":" + (state.cond[ck] !== undefined ? state.cond[ck] : "-"));
     }
     var allAxis = A8_TECH.concat(A8_PHYS);
     for (i = 0; i < allAxis.length; i++) {
       var ak = allAxis[i].key;
       if (state.axis[ak] !== undefined) axisCopy[ak] = state.axis[ak];
-      aList.push(ak + ":" + (state.axis[ak] !== undefined ? state.axis[ak] : "-"));
     }
-    var payload = { uid: trim($("uid").value), date: $("mdate").value, timeSlot: state.ampm.slot || "", place: trim($("place").value), targetTime: trim($("targetTime").value), officialTime: trim($("officialTime").value), condition: condCopy, octagon8: axisCopy, memo: trim($("memo").value), analysisData: trim($("d1").value) };
+    var summary = buildSummary();
+    var payload = { uid: trim($("uid").value), date: $("mdate").value, timeSlot: state.ampm.slot || "", place: trim($("place").value), targetTime: trim($("targetTime").value), officialTime: trim($("officialTime").value), condition: condCopy, octagon8: axisCopy, summary: summary, memo: trim($("memo").value), analysisData: trim($("d1").value) };
     var dt = payload.timeSlot ? ((payload.date || "-") + " " + payload.timeSlot) : (payload.date || "-");
-    var lines = ["[ID] " + (payload.uid || "-") + " / [DATETIME] " + dt, "[PLACE] " + (payload.place || "-") + " / [TARGET] " + (payload.targetTime || "-") + " / [OFFICIAL] " + (payload.officialTime || "-"), "[COND] " + cList.join(","), "[8AXIS] " + aList.join(","), "[MEMO] " + (payload.memo || "-")];
+    var lines = ["[ID] " + (payload.uid || "-") + " / [DATETIME] " + dt, "[PLACE] " + (payload.place || "-") + " / [TARGET] " + (payload.targetTime || "-") + " / [OFFICIAL] " + (payload.officialTime || "-"), "[SUMMARY] " + summary, "[MEMO] " + (payload.memo || "-")];
     if (payload.analysisData) lines.push("---\n" + payload.analysisData);
     var copyText = lines.join("\n");
 
