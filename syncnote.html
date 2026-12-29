@@ -96,7 +96,7 @@
     <div id="aListPhys"></div>
   </section>
 
-  <div id="summaryPreview" class="summary-box">ー状態で、技術はー、機能はーという感覚だった。</div>
+  <div id="summaryPreview" class="summary-box">体調はーの状態で、技術はー、機能はーという感覚だった。</div>
 
   <section class="sec-box">
     <div class="box-title">4. 気づきメモ</div>
@@ -136,7 +136,7 @@
   var A8_TECH = [
     { key: "CATCH", label: "1. キャッチ感度", opts: ["スカスカ", "まあまあ", "ガッチリ"] },
     { key: "PROPULSION", label: "2. 推進効率", opts: ["ズブズブ", "スイスイ", "グイグイ"] },
-    { key: "STABILITY", label: "3. 安定力（テンポ/リズム）", opts: ["バラバラ", "トントン", "いい感じ"] },
+    { key: "STABILITY", label: "3. テンポ/リズム（安定力）", opts: ["バラバラ", "トントン", "いい感じ"] },
     { key: "RECOVERY", label: "4. 回復力", opts: ["ヘトヘト", "じわっと", "パッと戻る"] }
   ];
   var A8_PHYS = [
@@ -149,21 +149,25 @@
   var state = { ampm: {}, cond: {}, axis: {} };
   var editTargetKey = null;
 
+  function cleanLabel(s) {
+    return s.replace(/^\d+\.\s*/, "").replace(/（[^）]*）/g, "");
+  }
+
   function buildSummary() {
-    var i, v, cTxt = "ー", tTxt = "ー", pTxt = "ー";
+    var i, v, cTxt = "体調はー", tTxt = "技術はー", pTxt = "機能はー";
     for (i = 0; i < C4.length; i++) {
       v = state.cond[C4[i].key];
-      if (v) { cTxt = C4[i].label + C_OPTS[v - 1].text; break; }
+      if (v) { cTxt = C4[i].label + "は" + C_OPTS[v - 1].text; break; }
     }
     for (i = 0; i < A8_TECH.length; i++) {
       v = state.axis[A8_TECH[i].key];
-      if (v) { tTxt = A8_TECH[i].opts[v - 1]; break; }
+      if (v) { tTxt = cleanLabel(A8_TECH[i].label) + "は" + A8_TECH[i].opts[v - 1]; break; }
     }
     for (i = 0; i < A8_PHYS.length; i++) {
       v = state.axis[A8_PHYS[i].key];
-      if (v) { pTxt = A8_PHYS[i].opts[v - 1]; break; }
+      if (v) { pTxt = cleanLabel(A8_PHYS[i].label) + "は" + A8_PHYS[i].opts[v - 1]; break; }
     }
-    return cTxt + "状態で、技術は" + tTxt + "、機能は" + pTxt + "という感覚だった。";
+    return cTxt + "の状態で、" + tTxt + "、" + pTxt + "という感覚だった。";
   }
   function renderButtons() {
     var i, j, html = "";
