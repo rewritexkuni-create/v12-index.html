@@ -28,7 +28,7 @@ html, body {
   background-color: var(--bg-main);
   color: var(--text-main);
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   min-height: 100vh;
 }
@@ -53,7 +53,6 @@ select {
   white-space: nowrap;
   font-weight: 700;
 }
-
 select option {
   background-color: var(--bg-input);
   color: var(--text-main);
@@ -94,7 +93,7 @@ textarea:focus {
 .btn-guide-toggle {
   height: 26px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--accent-light);
   background-color: #0c1f33;
@@ -122,7 +121,7 @@ textarea:focus {
 }
 
 .header-remain {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--accent-light);
   white-space: nowrap;
@@ -136,7 +135,7 @@ textarea:focus {
 .btn-top-link {
   height: 26px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text-main);
   background-color: var(--bg-input);
@@ -173,7 +172,7 @@ textarea:focus {
 }
 
 .guide-title {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--accent-light);
   margin-bottom: 6px;
@@ -181,7 +180,7 @@ textarea:focus {
 
 .guide-list {
   list-style: none;
-  font-size: 12px;
+  font-size: 15px;
   color: var(--text-main);
   display: flex;
   flex-direction: column;
@@ -201,7 +200,7 @@ textarea:focus {
 .btn-guide-close {
   height: 28px;
   padding: 0 12px;
-  font-size: 12px;
+  font-size: 15px;
   color: var(--text-main);
   background-color: var(--bg-input);
   border: 1px solid var(--border-light);
@@ -214,7 +213,7 @@ textarea:focus {
 .btn-3d {
   height: 46px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-main);
   background-color: #1e293b;
@@ -233,7 +232,7 @@ textarea:focus {
 }
 
 .btn-3d small {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--text-sub);
 }
@@ -269,7 +268,6 @@ textarea:focus {
   border-bottom-color: #2b0606;
   color: #fca5a5;
 }
-
 @media (orientation: landscape) {
   .common-header {
     height: 28px;
@@ -316,7 +314,7 @@ textarea:focus {
 }
 
 .memo-label {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -339,14 +337,14 @@ textarea:focus {
   width: 100%;
   flex-direction: row;
   gap: 6px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .footer-notes {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 11px;
+  font-size: 14px;
   color: var(--text-sub);
   line-height: 1.45;
   padding-top: 4px;
@@ -354,7 +352,7 @@ textarea:focus {
 
 .footer-brand {
   text-align: right;
-  font-size: 11px;
+  font-size: 14px;
   color: var(--text-sub);
   letter-spacing: 0.02em;
   margin-top: 4px;
