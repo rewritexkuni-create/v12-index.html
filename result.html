@@ -62,16 +62,13 @@
 </head>
 <body>
 <div id="octCommonHeader"></div>
-
 <main class="wrap">
   <h1 class="page-h1">Result</h1>
   <div class="guide-card">計測した区間速度と感覚の記録を振り返り、自分の泳ぎの傾向を確認できます。カード左の「×」で削除、右の「+」で詳細表示。</div>
-
   <div class="tab-row">
     <button type="button" class="tab-btn active">履歴とグラフ</button>
     <div id="cmpTab" class="tab-btn is-off" style="display:flex;align-items:center;justify-content:center;" aria-disabled="true">グラフ比較 🔒</div>
   </div>
-
   <div class="filter-box">
     <div class="grid4" id="dGrp">
       <button type="button" class="f-btn act" data-d="ALL">すべて</button>
@@ -79,18 +76,12 @@
       <button type="button" class="f-btn" data-d="25m">25m</button>
       <button type="button" class="f-btn" data-d="50m">50m</button>
     </div>
-    <div class="cnt-row">
-      <span id="idNote">対象ID：全ID</span>
-      <span id="cnt">全0件</span>
-    </div>
+    <div class="cnt-row"><span id="idNote">対象ID：全ID</span><span id="cnt">全0件</span></div>
   </div>
-
   <div id="list" style="display:flex;flex-direction:column;gap:8px;"></div>
   <button type="button" id="moreBtn" class="more-btn" style="display:none;">もっと見る</button>
-
   <div class="footer-brand">octagon system / RewritEx — analyze_race Result</div>
 </main>
-
 <div class="modal-bg" id="shareModal">
   <div class="modal-card">
     <div style="font-size:16px;font-weight:700;color:var(--accent-light);">以下の画像がシェアされます</div>
@@ -254,30 +245,21 @@
       var bLines = String(it.body).split("\n");
       for (var i = 0; i < bLines.length; i++) {
         var ln = bLines[i].replace(/^\s+|\s+$/g, "");
-        if (ln.indexOf("[SUMMARY]") === 0) {
-          sum = ln.replace(/^\[SUMMARY\]\s*/, "");
-          break;
-        }
+        if (ln.indexOf("[SUMMARY]") === 0) { sum = ln.replace(/^\[SUMMARY\]\s*/, ""); break; }
       }
     }
     if (sum) lines.push(sum);
     if (it.memo) lines.push("メモ：" + it.memo);
     return lines.length ? lines.join("\n") : "（メモ・感覚の記録はまだありません）";
   }
-
   function wrapCanvasLines(ctx, text, maxW, maxRows) {
     var out = [], raw = String(text || "").split("\n");
     for (var i = 0; i < raw.length; i++) {
       var cur = "";
       for (var c = 0; c < raw[i].length; c++) {
         var ch = raw[i].charAt(c);
-        if (ctx.measureText(cur + ch).width > maxW && cur.length > 0) {
-          out.push(cur);
-          cur = ch;
-          if (out.length >= maxRows) return out;
-        } else {
-          cur += ch;
-        }
+        if (ctx.measureText(cur + ch).width > maxW && cur.length > 0) { out.push(cur); cur = ch; if (out.length >= maxRows) return out; }
+        else cur += ch;
       }
       if (cur) { out.push(cur); if (out.length >= maxRows) return out; }
     }
@@ -285,24 +267,14 @@
   }
 
   function createShareImage(it, cb) {
-    var st = calcStats(it);
-    var cv = document.createElement("canvas");
-    cv.width = 640;
-    cv.height = 510;
+    var st = calcStats(it), cv = document.createElement("canvas");
+    cv.width = 640; cv.height = 510;
     var ctx = cv.getContext("2d");
-
-    ctx.fillStyle = "#070b14";
-    ctx.fillRect(0, 0, 640, 510);
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(8, 8, 624, 494);
-
-    ctx.fillStyle = "#38bdf8";
-    ctx.font = "bold 22px sans-serif";
+    ctx.fillStyle = "#070b14"; ctx.fillRect(0, 0, 640, 510);
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3; ctx.strokeRect(8, 8, 624, 494);
+    ctx.fillStyle = "#38bdf8"; ctx.font = "bold 22px sans-serif";
     ctx.fillText((it.tool + " " + it.stroke).replace(/^\s+|\s+$/g, "") + " 区間速度（m/s）", 24, 42);
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = "16px sans-serif";
-    ctx.fillText(it.dt + " ｜ " + it.uid, 24, 66);
+    ctx.fillStyle = "#cbd5e1"; ctx.font = "16px sans-serif"; ctx.fillText(it.dt + " ｜ " + it.uid, 24, 66);
 
     if (st) {
       var stats = [
@@ -313,99 +285,50 @@
       ];
       for (var s = 0; s < 4; s++) {
         var bx = 24 + s * 150;
-        ctx.fillStyle = "#0f172a";
-        ctx.fillRect(bx, 82, 140, 56);
-        ctx.strokeStyle = "#334155";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(bx, 82, 140, 56);
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "14px sans-serif";
-        ctx.fillText(stats[s].k, bx + 10, 102);
-        ctx.fillStyle = stats[s].c;
-        ctx.font = "bold 21px sans-serif";
-        ctx.fillText(stats[s].v, bx + 10, 128);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(bx, 82, 140, 56);
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 1; ctx.strokeRect(bx, 82, 140, 56);
+        ctx.fillStyle = "#94a3b8"; ctx.font = "14px sans-serif"; ctx.fillText(stats[s].k, bx + 10, 102);
+        ctx.fillStyle = stats[s].c; ctx.font = "bold 21px sans-serif"; ctx.fillText(stats[s].v, bx + 10, 128);
       }
-
-      var minBase = Math.max(0, Math.floor((st.minV - 0.25) * 10) / 10);
-      var scale = Math.max(minBase + 0.5, Math.ceil((st.maxV + 0.15) * 10) / 10);
-      var span = Math.max(0.2, scale - minBase);
-      var baseY = 298, topY = 175, maxH = baseY - topY;
-      ctx.strokeStyle = "#475569";
-      ctx.beginPath(); ctx.moveTo(24, baseY); ctx.lineTo(616, baseY); ctx.stroke();
-
+      var minBase = Math.max(0, Math.floor((st.minV - 0.25) * 10) / 10), scale = Math.max(minBase + 0.5, Math.ceil((st.maxV + 0.15) * 10) / 10);
+      var span = Math.max(0.2, scale - minBase), baseY = 298, topY = 175, maxH = baseY - topY;
+      ctx.strokeStyle = "#475569"; ctx.beginPath(); ctx.moveTo(24, baseY); ctx.lineTo(616, baseY); ctx.stroke();
       var avgY = baseY - Math.round(((st.avgV - minBase) / span) * maxH);
-      ctx.strokeStyle = "#facc15";
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(24, avgY); ctx.lineTo(616, avgY); ctx.stroke();
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, avgY); ctx.lineTo(616, avgY); ctx.stroke();
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "right"; ctx.fillText("平均 " + st.avgV.toFixed(2) + " m/s", 614, 66);
 
-      ctx.fillStyle = "#facc15";
-      ctx.font = "bold 15px sans-serif";
-      ctx.textAlign = "right";
-      ctx.fillText("平均 " + st.avgV.toFixed(2) + " m/s", 614, 66);
-
-      var list = st.all;
-      var slotW = Math.floor(580 / list.length);
-      var barW = Math.min(44, Math.max(18, slotW - 8));
+      var list = st.all, slotW = Math.floor(580 / list.length), barW = Math.min(44, Math.max(18, slotW - 8));
       ctx.textAlign = "center";
       for (var i = 0; i < list.length; i++) {
-        var bh = Math.max(8, Math.round(((list[i].v - minBase) / span) * maxH));
-        var midX = 30 + i * slotW + Math.floor(slotW / 2);
-        ctx.fillStyle = list[i].v >= st.avgV ? "#38bdf8" : "#f87171";
-        ctx.fillRect(midX - Math.floor(barW / 2), baseY - bh, barW, bh);
-        ctx.fillStyle = "#f8fafc";
-        ctx.font = "bold 14px sans-serif";
-        ctx.fillText(list[i].v.toFixed(2), midX, baseY - bh - 6);
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "13px sans-serif";
+        var bh = Math.max(8, Math.round(((list[i].v - minBase) / span) * maxH)), midX = 30 + i * slotW + Math.floor(slotW / 2);
+        ctx.fillStyle = list[i].v >= st.avgV ? "#38bdf8" : "#f87171"; ctx.fillRect(midX - Math.floor(barW / 2), baseY - bh, barW, bh);
+        ctx.fillStyle = "#f8fafc"; ctx.font = "bold 14px sans-serif"; ctx.fillText(list[i].v.toFixed(2), midX, baseY - bh - 6);
+        ctx.fillStyle = "#cbd5e1"; ctx.font = "13px sans-serif";
         var parts = String(list[i].n).split("-");
-        if (parts.length === 2) {
-          ctx.fillText(parts[0] + "-", midX, baseY + 16);
-          ctx.fillText(parts[1], midX, baseY + 32);
-        } else {
-          ctx.fillText(list[i].n, midX, baseY + 18);
-        }
+        if (parts.length === 2) { ctx.fillText(parts[0] + "-", midX, baseY + 16); ctx.fillText(parts[1], midX, baseY + 32); }
+        else ctx.fillText(list[i].n, midX, baseY + 18);
       }
       ctx.textAlign = "left";
     }
-
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(24, 344, 592, 108);
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "16px sans-serif";
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(24, 344, 592, 108);
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "16px sans-serif";
     var mLines = wrapCanvasLines(ctx, memoOnlyText(it), 572, 3);
-    for (var ml = 0; ml < mLines.length; ml++) {
-      ctx.fillText(mLines[ml], 34, 372 + ml * 28);
-    }
-
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "14px sans-serif";
-    ctx.fillText("octagon system / RewritEx — analyze_race", 310, 486);
+    for (var ml = 0; ml < mLines.length; ml++) ctx.fillText(mLines[ml], 34, 372 + ml * 28);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "14px sans-serif"; ctx.fillText("octagon system / RewritEx — analyze_race", 310, 486);
 
     currentShareText = (it.tool + " " + it.stroke).replace(/^\s+|\s+$/g, "") + " " + (it.off ? it.off + "s" : "") + "\n" + memoOnlyText(it) + "\n--- octagon system / RewritEx — analyze_race";
     $("shareImg").src = cv.toDataURL("image/png");
-    if (cv.toBlob) {
-      cv.toBlob(function (blob) { currentShareBlob = blob; cb(); }, "image/png");
-    } else {
-      currentShareBlob = null;
-      cb();
-    }
+    if (cv.toBlob) cv.toBlob(function (blob) { currentShareBlob = blob; cb(); }, "image/png");
+    else { currentShareBlob = null; cb(); }
   }
-
   function render() {
     var activeId = (window.OctCommon && window.OctCommon.getActiveId) ? window.OctCommon.getActiveId() : (lsGet("oct_active_id_v1") || "OCT-0001");
     var plan = (window.OctCommon && window.OctCommon.getPlan) ? window.OctCommon.getPlan() : "free";
     var isMaster = activeId === "OCTM8888" || activeId.indexOf("OCTM") === 0;
     var cmpTab = $("cmpTab");
     if (cmpTab) {
-      if (plan === "performance" || isMaster) {
-        cmpTab.classList.remove("is-off");
-        cmpTab.removeAttribute("aria-disabled");
-        cmpTab.textContent = "グラフ比較";
-      } else {
-        cmpTab.classList.add("is-off");
-        cmpTab.setAttribute("aria-disabled", "true");
-        cmpTab.textContent = "グラフ比較 🔒";
-      }
+      if (plan === "performance" || isMaster) { cmpTab.classList.remove("is-off"); cmpTab.removeAttribute("aria-disabled"); cmpTab.textContent = "グラフ比較"; }
+      else { cmpTab.classList.add("is-off"); cmpTab.setAttribute("aria-disabled", "true"); cmpTab.textContent = "グラフ比較 🔒"; }
     }
     $("idNote").textContent = "対象ID：" + activeId;
 
@@ -417,74 +340,40 @@
       filtered.push(it);
     }
     if (plan === "lite" && !isMaster) filtered = filtered.slice(0, 7);
-
-    var limit = (plan === "lite" && !isMaster) ? Math.min(showLimit, 7) : showLimit;
-    var slice = filtered.slice(0, limit);
+    var limit = (plan === "lite" && !isMaster) ? Math.min(showLimit, 7) : showLimit, slice = filtered.slice(0, limit);
     $("cnt").textContent = filtered.length > limit ? ("最新" + slice.length + "件（全" + filtered.length + "件）") : ("全" + filtered.length + "件");
     $("moreBtn").style.display = filtered.length > limit ? "block" : "none";
     if (filtered.length > limit) $("moreBtn").textContent = "もっと見る（残り" + (filtered.length - limit) + "件）";
 
-    if (slice.length === 0) {
-      $("list").innerHTML = '<div style="background:var(--bg-card);border:1px solid var(--border-light);border-radius:8px;padding:18px;text-align:center;font-size:13px;color:var(--text-sub);">表示できる履歴データがありません。</div>';
-      return;
-    }
-
+    if (slice.length === 0) { $("list").innerHTML = '<div style="background:var(--bg-card);border:1px solid var(--border-light);border-radius:8px;padding:18px;text-align:center;font-size:13px;color:var(--text-sub);">表示できる履歴データがありません。</div>'; return; }
     var html = "";
     for (var j = 0; j < slice.length; j++) {
-      var item = slice[j], isOpen = !!openMap[item.lid];
-      var tStr = item.off ? item.off + "s" : "-";
-      html += '<div class="card' + (isOpen ? " open" : "") + '"><div class="c-head">';
-      html += '<button type="button" class="c-del" data-act="del" data-id="' + esc(item.lid) + '" aria-label="削除">×</button>';
-      html += '<div class="c-info" data-act="tog" data-id="' + esc(item.lid) + '"><span class="badge">' + esc(item.tool + " " + item.stroke) + "</span>" + esc(item.dt + " " + item.slot) + ' ｜ <b style="color:var(--accent-light);">' + esc(tStr) + "</b></div>";
-      html += '<button type="button" class="c-tog" data-act="tog" data-id="' + esc(item.lid) + '">' + (isOpen ? "-" : "+") + "</button></div>";
-      html += '<div class="c-body">' + chartHtml(item) + '<div class="memo-view">' + esc(memoOnlyText(item)) + "</div>";
-      html += '<div class="grid2"><button type="button" class="act-btn" data-act="share" data-id="' + esc(item.lid) + '">シェアする</button>';
-      html += '<button type="button" class="act-btn sub" data-act="edit" data-id="' + esc(item.lid) + '">Sync Noteで編集</button></div></div></div>';
+      var item = slice[j], isOpen = !!openMap[item.lid], tStr = item.off ? item.off + "s" : "-";
+      html += '<div class="card' + (isOpen ? " open" : "") + '"><div class="c-head"><button type="button" class="c-del" data-act="del" data-id="' + esc(item.lid) + '" aria-label="削除">×</button><div class="c-info" data-act="tog" data-id="' + esc(item.lid) + '"><span class="badge">' + esc(item.tool + " " + item.stroke) + "</span>" + esc(item.dt + " " + item.slot) + ' ｜ <b style="color:var(--accent-light);">' + esc(tStr) + '</b></div><button type="button" class="c-tog" data-act="tog" data-id="' + esc(item.lid) + '">' + (isOpen ? "-" : "+") + '</button></div><div class="c-body">' + chartHtml(item) + '<div class="memo-view">' + esc(memoOnlyText(item)) + '</div><div class="grid2"><button type="button" class="act-btn" data-act="share" data-id="' + esc(item.lid) + '">シェアする</button><button type="button" class="act-btn sub" data-act="edit" data-id="' + esc(item.lid) + '">Sync Noteで編集</button></div></div></div>';
     }
     $("list").innerHTML = html;
   }
 
   $("dGrp").onclick = function (e) {
-    var b = e.target;
-    if (!b || !b.getAttribute("data-d")) return;
-    var bs = $("dGrp").querySelectorAll(".f-btn");
-    for (var i = 0; i < bs.length; i++) bs[i].classList.remove("act");
-    b.classList.add("act");
-    dist = b.getAttribute("data-d");
-    showLimit = 10;
-    render();
+    var b = e.target; if (!b || !b.getAttribute("data-d")) return;
+    var bs = $("dGrp").querySelectorAll(".f-btn"); for (var i = 0; i < bs.length; i++) bs[i].classList.remove("act");
+    b.classList.add("act"); dist = b.getAttribute("data-d"); showLimit = 10; render();
   };
-
   $("moreBtn").onclick = function () { showLimit += 10; render(); };
 
   $("list").onclick = function (e) {
-    var t = e.target;
-    while (t && t !== $("list")) { if (t.getAttribute("data-act")) break; t = t.parentNode; }
+    var t = e.target; while (t && t !== $("list")) { if (t.getAttribute("data-act")) break; t = t.parentNode; }
     if (!t || t === $("list")) return;
     var act = t.getAttribute("data-act"), id = t.getAttribute("data-id");
-
     if (act === "tog") { openMap[id] = !openMap[id]; render(); return; }
     if (act === "del") {
       if (!confirm("この記録を完全に削除しますか？（元に戻せません）")) return;
-      var next = [];
-      for (var i = 0; i < logs.length; i++) {
-        var k = logs[i].log_id || logs[i].savedAt || ("IDX-" + i);
-        if (k !== id) next.push(logs[i]);
-      }
-      logs = next;
-      lsSet("oct_logs_v1", JSON.stringify(logs));
-      render();
-      return;
+      var next = []; for (var i = 0; i < logs.length; i++) { var k = logs[i].log_id || logs[i].savedAt || ("IDX-" + i); if (k !== id) next.push(logs[i]); }
+      logs = next; lsSet("oct_logs_v1", JSON.stringify(logs)); render(); return;
     }
     if (act === "edit") { location.href = "syncnote.html?edit=" + encodeURIComponent(id); return; }
     if (act === "share") {
-      for (var j = 0; j < logs.length; j++) {
-        var item = normItem(logs[j], j);
-        if (item.lid === id) {
-          createShareImage(item, function () { $("shareModal").classList.add("is-open"); });
-          break;
-        }
-      }
+      for (var j = 0; j < logs.length; j++) { var item = normItem(logs[j], j); if (item.lid === id) { createShareImage(item, function () { $("shareModal").classList.add("is-open"); }); break; } }
     }
   };
 
@@ -492,99 +381,33 @@
   $("shareDoBtn").onclick = function () {
     if (navigator.share && currentShareBlob && window.File) {
       var file = new File([currentShareBlob], "octagon_result.png", { type: "image/png" });
-      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], text: currentShareText }).catch(function () {});
-        return;
-      }
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) { navigator.share({ files: [file], text: currentShareText }).catch(function () {}); return; }
     }
-    if (navigator.share) {
-      navigator.share({ text: currentShareText }).catch(function () {});
-    } else {
-      alert("画像プレビューを長押しして保存・共有してください。");
-    }
+    if (navigator.share) navigator.share({ text: currentShareText }).catch(function () {});
+    else alert("画像プレビューを長押しして保存・共有してください。");
   };
 
-    function parseServerLog(row) {
-    var step2Raw = String(row.step2_data || "");
-    var parsedStep2 = parseJson(step2Raw, null);
-    var memoStr = "";
-    var bodyText = String(row.summary_text || "");
-
-    if (parsedStep2 && typeof parsedStep2 === "object") {
-      memoStr = parsedStep2.memo || "";
-    } else if (step2Raw) {
+  function parseServerLog(row) {
+    var step2Raw = String(row.step2_data || ""), parsedStep2 = parseJson(step2Raw, null), memoStr = "", bodyText = String(row.summary_text || "");
+    if (parsedStep2 && typeof parsedStep2 === "object") memoStr = parsedStep2.memo || "";
+    else if (step2Raw) {
       bodyText = step2Raw + (bodyText ? ("\n---\n" + bodyText) : "");
       var mMemo = step2Raw.match(/\[MEMO\]\s*([^\n]+)/);
       if (mMemo && mMemo[1] && mMemo[1] !== "-") memoStr = mMemo[1];
     }
-
-    return {
-      log_id: row.log_id || "",
-      swimmer_id: row.swimmer_id || "",
-      id: row.swimmer_id || "",
-      tool_type: row.tool_type || "",
-      stroke: row.stroke || "",
-      summary_text: bodyText,
-      modalText: bodyText,
-      copyText: bodyText,
-      csv_data: row.csv_data || "",
-      step2_data: step2Raw,
-      memo: memoStr,
-      savedAt: row.created_at || ""
-    };
+    return { log_id: row.log_id || "", swimmer_id: row.swimmer_id || "", id: row.swimmer_id || "", tool_type: row.tool_type || "", stroke: row.stroke || "", summary_text: bodyText, modalText: bodyText, copyText: bodyText, csv_data: row.csv_data || "", step2_data: step2Raw, memo: memoStr, savedAt: row.created_at || "" };
   }
 
   function syncHistoryFromServer(targetId) {
     if (!window.OctCommon || typeof window.OctCommon.fetchHistoryFromGas !== "function") return;
-    $("cnt").textContent = "同期中...";
+    var finishOcto = (typeof window.OctCommon.playOctoSaving === "function") ? window.OctCommon.playOctoSaving("ボウケンノショヲ ヨミコミチュウ...", function () { render(); }) : function () { render(); };
     window.OctCommon.fetchHistoryFromGas(targetId).then(function (res) {
-      if (!res || !res.ok || !Array.isArray(res.logs)) {
-        render();
-        return;
-      }
-      var serverItems = [];
-      for (var i = 0; i < res.logs.length; i++) {
-        serverItems.push(parseServerLog(res.logs[i]));
-      }
-      // 別IDのローカルログは残しつつ、対象IDのログをサーバー最新データで更新
-      var existing = parseJson(lsGet("oct_logs_v1"), []);
-      var merged = serverItems.slice();
-      for (var j = 0; j < existing.length; j++) {
-        var exUid = existing[j].swimmer_id || existing[j].id || "";
-        if (exUid && exUid !== targetId) merged.push(existing[j]);
-      }
-      logs = merged;
-      lsSet("oct_logs_v1", JSON.stringify(logs));
-      render();
-    });
-  }
-  function syncHistoryFromServer(targetId) {
-    if (!window.OctCommon || typeof window.OctCommon.fetchHistoryFromGas !== "function") return;
-    var finishOcto = (typeof window.OctCommon.playOctoSaving === "function")
-      ? window.OctCommon.playOctoSaving("ボウケンノショヲ ヨミコミチュウ...", function () { render(); })
-      : function () { render(); };
-
-    window.OctCommon.fetchHistoryFromGas(targetId).then(function (res) {
-      if (!res || !res.ok || !Array.isArray(res.logs)) {
-        finishOcto(res);
-        return;
-      }
-      var serverItems = [];
-      for (var i = 0; i < res.logs.length; i++) {
-        serverItems.push(parseServerLog(res.logs[i]));
-      }
-      var existing = parseJson(lsGet("oct_logs_v1"), []);
-      var merged = serverItems.slice();
-      for (var j = 0; j < existing.length; j++) {
-        var exUid = existing[j].swimmer_id || existing[j].id || "";
-        if (exUid && exUid !== targetId) merged.push(existing[j]);
-      }
-      logs = merged;
-      lsSet("oct_logs_v1", JSON.stringify(logs));
-      finishOcto(res);
-    }).catch(function () {
-      finishOcto({ ok: false });
-    });
+      if (!res || !res.ok || !Array.isArray(res.logs)) { finishOcto(res); return; }
+      var serverItems = []; for (var i = 0; i < res.logs.length; i++) serverItems.push(parseServerLog(res.logs[i]));
+      var existing = parseJson(lsGet("oct_logs_v1"), []), merged = serverItems.slice();
+      for (var j = 0; j < existing.length; j++) { var exUid = existing[j].swimmer_id || existing[j].id || ""; if (exUid && exUid !== targetId) merged.push(existing[j]); }
+      logs = merged; lsSet("oct_logs_v1", JSON.stringify(logs)); finishOcto(res);
+    }).catch(function () { finishOcto({ ok: false }); });
   }
 
   logs = parseJson(lsGet("oct_logs_v1"), []);
@@ -593,12 +416,7 @@
     var curId = (window.OctCommon && window.OctCommon.getActiveId) ? window.OctCommon.getActiveId() : (lsGet("oct_active_id_v1") || "OCT-0001");
     syncHistoryFromServer(curId);
     var idSel = $("octIdSel");
-    if (idSel) {
-      idSel.addEventListener("change", function () {
-        showLimit = 10;
-        syncHistoryFromServer(idSel.value);
-      });
-    }
+    if (idSel) idSel.addEventListener("change", function () { showLimit = 10; syncHistoryFromServer(idSel.value); });
   });
 })();
 </script>
