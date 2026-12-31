@@ -37,18 +37,18 @@
   .drop { color: #f87171 !important; }
   .chart-split { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; margin-top: 8px; }
   .chart-pane { background: #090e1a; border: 1px solid #334155; border-radius: 5px; padding: 6px; overflow-x: auto; }
-  .pane-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 4px; }
+  .pane-head { position: sticky; left: 0; display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 4px; }
   .pane-title { font-size: 13px; color: var(--text-sub); font-weight: 700; }
   .avg-tag { font-size: 12px; color: #facc15; font-weight: 700; white-space: nowrap; }
-  .bars-wrap { position: relative; min-width: max-content; height: 118px; padding-top: 16px; border-bottom: 1px solid #475569; display: flex; align-items: flex-end; justify-content: space-around; gap: 6px; }
+  .bars-wrap { position: relative; min-width: max-content; height: 104px; margin-top: 18px; border-bottom: 1px solid #475569; display: flex; align-items: flex-end; justify-content: space-around; gap: 6px; }
   .avg-line { position: absolute; left: 0; right: 0; border-top: 1px dashed #facc15; pointer-events: none; z-index: 2; }
-  .col { flex: 1; min-width: 40px; max-width: 44px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 13px; z-index: 1; }
-  .stick { width: 100%; min-height: 8px; background: #94a3b8; border-radius: 6px 6px 2px 2px; margin-top: 2px; }
+  .col { flex: 0 0 44px; width: 44px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 13px; z-index: 1; }
+  .stick { width: 100%; min-height: 6px; background: #94a3b8; border-radius: 6px 6px 2px 2px; margin-top: 2px; }
   .stick.peak { background: #38bdf8; }
   .stick.drop { background: #f87171; }
   .lap-sep { width: 1px; align-self: stretch; border-left: 1px dashed #64748b; flex-shrink: 0; }
   .lbls { display: flex; justify-content: space-around; gap: 6px; min-width: max-content; margin-top: 4px; font-size: 12px; color: var(--text-sub); text-align: center; }
-  .lbls div:not(.lap-sep) { flex: 1; min-width: 40px; max-width: 52px; line-height: 1.2; }
+  .lbls div:not(.lap-sep) { flex: 0 0 44px; width: 44px; line-height: 1.2; word-break: break-all; }
   .memo-view { background: var(--bg-card); border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; font-size: 15px; white-space: pre-wrap; margin-bottom: 10px; color: var(--text-main); line-height: 1.5; }
   .act-btn { height: 38px; border: 1px solid var(--accent-light); border-radius: 6px; background: var(--accent-main); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
   .act-btn.sub { background: var(--bg-input); border-color: var(--border-light); color: var(--text-main); }
@@ -57,7 +57,7 @@
   .modal-bg.is-open { display: flex; }
   .modal-card { width: 100%; max-width: 420px; background: var(--bg-card); border: 2px solid var(--accent-light); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
   .share-img { width: 100%; border: 1px solid #334155; border-radius: 4px; display: block; }
-  .footer-brand { font-size: 14px; }
+  .footer-brand { font-size: 14px; color: var(--text-sub); opacity: 0.95; }
 </style>
 </head>
 <body>
@@ -81,7 +81,7 @@
     </div>
     <div class="cnt-row">
       <span id="idNote">対象ID：全ID</span>
-      <span id="cnt">最新10件（全0件）</span>
+      <span id="cnt">全0件</span>
     </div>
   </div>
 
@@ -200,26 +200,28 @@
     var segObj = extractSegs(it);
     var all = segObj.main.length >= 2 ? segObj.main : segObj.uw.concat(segObj.main);
     if (all.length < 2) return null;
-    var maxI = 0, maxV = all[0].v, dropI = -1, maxD = 0, sumV = 0;
+    var maxI = 0, maxV = all[0].v, minV = all[0].v, dropI = -1, maxD = 0, sumV = 0;
     for (var i = 0; i < all.length; i++) {
       sumV += all[i].v;
       if (all[i].v > maxV) { maxV = all[i].v; maxI = i; }
+      if (all[i].v < minV) { minV = all[i].v; }
       if (i > 0) {
         var d = all[i].v - all[i - 1].v;
         if (d < maxD) { maxD = d; dropI = i; }
       }
     }
-    return { uw: segObj.uw, main: segObj.main, all: all, maxI: maxI, maxV: maxV, dropI: dropI, maxD: maxD, lastD: all[all.length - 1].v - all[all.length - 2].v, avgV: sumV / all.length };
+    return { uw: segObj.uw, main: segObj.main, all: all, maxI: maxI, maxV: maxV, minV: minV, dropI: dropI, maxD: maxD, lastD: all[all.length - 1].v - all[all.length - 2].v, avgV: sumV / all.length };
   }
 
-  function buildPaneHtml(title, segs, scale, avgV) {
+  function buildPaneHtml(title, segs, minBase, scale, avgV) {
     if (!segs || segs.length === 0) return '<div class="chart-pane"><div class="pane-head"><div class="pane-title">' + esc(title) + '</div></div><div style="font-size:10px;color:#64748b;text-align:center;padding:42px 0;">データなし</div></div>';
-    var avgPct = Math.min(96, Math.max(4, Math.round((avgV / scale) * 100)));
+    var span = Math.max(0.2, scale - minBase);
+    var avgPct = Math.min(96, Math.max(4, Math.round(((avgV - minBase) / span) * 100)));
     var head = '<div class="pane-head"><div class="pane-title">' + esc(title) + '</div><div class="avg-tag">平均 ' + avgV.toFixed(2) + ' m/s</div></div>';
     var bars = '<div class="avg-line" style="bottom:' + avgPct + '%"></div>';
     var lbls = "";
     for (var i = 0; i < segs.length; i++) {
-      var h = Math.min(100, Math.max(8, Math.round((segs[i].v / scale) * 100)));
+      var h = Math.min(100, Math.max(6, Math.round(((segs[i].v - minBase) / span) * 100)));
       var cls = segs[i].v >= avgV ? "peak" : "drop";
       bars += '<div class="col"><b>' + segs[i].v.toFixed(2) + '</b><div class="stick ' + cls + '" style="height:' + h + '%"></div></div>';
       lbls += "<div>" + esc(segs[i].n) + "</div>";
@@ -234,15 +236,17 @@
   function chartHtml(it) {
     var st = calcStats(it);
     if (!st) return "";
-    var scale = Math.max(2.6, Math.ceil(st.maxV * 10) / 10 + 0.2);
+    var minBase = Math.max(0, Math.floor((st.minV - 0.25) * 10) / 10);
+    var scale = Math.max(minBase + 0.5, Math.ceil((st.maxV + 0.15) * 10) / 10);
     var title = (it.tool + " " + it.stroke).replace(/^\s+|\s+$/g, "") + " 区間速度（m/s）";
     return '<div class="vel"><div style="font-size:13px;font-weight:700;margin-bottom:6px;">' + esc(title) + '</div><div class="grid4">' +
       '<div class="stat"><span>合計</span><b>' + esc(it.off ? it.off + "s" : "-") + "</b></div>" +
       '<div class="stat"><span>最高速度</span><b class="peak">' + st.maxV.toFixed(2) + "m/s</b><span>" + esc(st.all[st.maxI].n) + "</span></div>" +
       '<div class="stat"><span>最大減速</span><b class="drop">' + (st.dropI >= 0 ? st.maxD.toFixed(2) : "0.00") + "</b><span>" + esc(st.dropI >= 0 ? st.all[st.dropI].n : "-") + "</span></div>" +
       '<div class="stat"><span>ラスト</span><b class="' + (st.lastD < 0 ? "drop" : "") + '">' + (st.lastD >= 0 ? "+" : "") + st.lastD.toFixed(2) + "</b><span>" + esc(st.all[st.all.length - 1].n) + "</span></div>" +
-      '</div><div class="chart-split">' + buildPaneHtml("浮上・水中", st.uw, scale, st.avgV) + buildPaneHtml("全体区間", st.main, scale, st.avgV) + "</div></div>";
+      '</div><div class="chart-split">' + buildPaneHtml("浮上・水中", st.uw, minBase, scale, st.avgV) + buildPaneHtml("全体区間", st.main, minBase, scale, st.avgV) + "</div></div>";
   }
+
   function memoOnlyText(it) {
     var lines = [];
     var sum = (it.sn && it.sn.summary) ? String(it.sn.summary).replace(/^\s+|\s+$/g, "") : "";
@@ -322,33 +326,46 @@
         ctx.fillText(stats[s].v, bx + 10, 128);
       }
 
-      var scale = Math.max(2.6, Math.ceil(st.maxV * 10) / 10 + 0.2);
-      var baseY = 310, topY = 175, maxH = baseY - topY;
+      var minBase = Math.max(0, Math.floor((st.minV - 0.25) * 10) / 10);
+      var scale = Math.max(minBase + 0.5, Math.ceil((st.maxV + 0.15) * 10) / 10);
+      var span = Math.max(0.2, scale - minBase);
+      var baseY = 298, topY = 175, maxH = baseY - topY;
       ctx.strokeStyle = "#475569";
       ctx.beginPath(); ctx.moveTo(24, baseY); ctx.lineTo(616, baseY); ctx.stroke();
 
-      var avgY = baseY - Math.round((st.avgV / scale) * maxH);
+      var avgY = baseY - Math.round(((st.avgV - minBase) / span) * maxH);
       ctx.strokeStyle = "#facc15";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(24, avgY); ctx.lineTo(616, avgY); ctx.stroke();
+
       ctx.fillStyle = "#facc15";
-      ctx.font = "14px sans-serif";
-      ctx.fillText("平均 " + st.avgV.toFixed(2) + " m/s", 490, avgY - 6);
+      ctx.font = "bold 15px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("平均 " + st.avgV.toFixed(2) + " m/s", 614, 66);
 
       var list = st.all;
       var slotW = Math.floor(580 / list.length);
+      var barW = Math.min(44, Math.max(18, slotW - 8));
+      ctx.textAlign = "center";
       for (var i = 0; i < list.length; i++) {
-        var bh = Math.max(8, Math.round((list[i].v / scale) * maxH));
-        var cx = 30 + i * slotW + Math.floor((slotW - 44) / 2);
+        var bh = Math.max(8, Math.round(((list[i].v - minBase) / span) * maxH));
+        var midX = 30 + i * slotW + Math.floor(slotW / 2);
         ctx.fillStyle = list[i].v >= st.avgV ? "#38bdf8" : "#f87171";
-        ctx.fillRect(cx, baseY - bh, 44, bh);
+        ctx.fillRect(midX - Math.floor(barW / 2), baseY - bh, barW, bh);
         ctx.fillStyle = "#f8fafc";
-        ctx.font = "bold 15px sans-serif";
-        ctx.fillText(list[i].v.toFixed(2), cx + 2, baseY - bh - 6);
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText(list[i].v.toFixed(2), midX, baseY - bh - 6);
         ctx.fillStyle = "#cbd5e1";
-        ctx.font = "14px sans-serif";
-        ctx.fillText(list[i].n, cx - 2, baseY + 20);
+        ctx.font = "13px sans-serif";
+        var parts = String(list[i].n).split("-");
+        if (parts.length === 2) {
+          ctx.fillText(parts[0] + "-", midX, baseY + 16);
+          ctx.fillText(parts[1], midX, baseY + 32);
+        } else {
+          ctx.fillText(list[i].n, midX, baseY + 18);
+        }
       }
+      ctx.textAlign = "left";
     }
 
     ctx.fillStyle = "#0f172a";
@@ -360,7 +377,7 @@
       ctx.fillText(mLines[ml], 34, 372 + ml * 28);
     }
 
-    ctx.fillStyle = "#64748b";
+    ctx.fillStyle = "#94a3b8";
     ctx.font = "14px sans-serif";
     ctx.fillText("octagon system / RewritEx — analyze_race", 310, 486);
 
@@ -403,7 +420,7 @@
 
     var limit = (plan === "lite" && !isMaster) ? Math.min(showLimit, 7) : showLimit;
     var slice = filtered.slice(0, limit);
-    $("cnt").textContent = "最新" + slice.length + "件（全" + filtered.length + "件）";
+    $("cnt").textContent = filtered.length > limit ? ("最新" + slice.length + "件（全" + filtered.length + "件）") : ("全" + filtered.length + "件");
     $("moreBtn").style.display = filtered.length > limit ? "block" : "none";
     if (filtered.length > limit) $("moreBtn").textContent = "もっと見る（残り" + (filtered.length - limit) + "件）";
 
