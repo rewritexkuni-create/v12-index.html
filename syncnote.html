@@ -286,16 +286,17 @@
     }
   }
 
-  function saveDual(payload, copyText) {
+    function saveDual(payload, copyText, onDone) {
     var logs = parseJson(lsGet("oct_logs_v1"), []);
     var nowIso = new Date().toISOString();
-    var updated = false;
+    var updated = false, isServerLog = false;
 
     for (var i = 0; i < logs.length; i++) {
       var k = logs[i].log_id || logs[i].savedAt || String(i);
       var sameText = payload.analysisData && ((logs[i].copyText || logs[i].modalText || "").indexOf(payload.analysisData.slice(0, 40)) >= 0);
       if ((editTargetKey && k === editTargetKey) || (!editTargetKey && sameText)) {
         editTargetKey = k;
+        isServerLog = String(editTargetKey).indexOf("LOG-") === 0;
         logs[i].id = payload.uid || logs[i].id;
         logs[i].memo = payload.memo;
         logs[i].syncNote = payload;
@@ -313,8 +314,10 @@
     }
 
     lsSet("oct_logs_v1", JSON.stringify(logs));
-    if (window.OctCommon && typeof window.OctCommon.syncStep2ToGas === "function") {
-      window.OctCommon.syncStep2ToGas({ log_id: editTargetKey, swimmer_id: payload.uid, step2_data: copyText, payload: payload });
+    if (isServerLog && window.OctCommon && typeof window.OctCommon.syncStep2ToGas === "function") {
+      window.OctCommon.syncStep2ToGas({ log_id: editTargetKey, swimmer_id: payload.uid, step2_data: copyText }).then(function (res) { if (onDone) onDone(res); });
+    } else {
+      if (onDone) onDone({ ok: true, localOnly: true });
     }
   }
 
@@ -323,8 +326,7 @@
     while (t && t !== document) { if (t.classList && t.classList.contains("sel-btn")) break; t = t.parentNode; }
     if (!t || t === document) return;
     var g = t.parentNode, grp = g.getAttribute("data-group"), key = g.getAttribute("data-key"), raw = t.getAttribute("data-val");
-    var wasActive = t.classList.contains("active");
-    var kids = g.children;
+    var wasActive = t.classList.contains("active"), kids = g.children;
     for (var i = 0; i < kids.length; i++) kids[i].classList.remove("active");
     if (wasActive) delete state[grp][key];
     else { t.classList.add("active"); state[grp][key] = grp === "ampm" ? raw : Number(raw); }
@@ -332,23 +334,16 @@
   });
 
   $("d1").addEventListener("input", function (e) { parseAnalysisText(e.target.value); });
-
   $("mToResult").onclick = function () { location.href = "result.html"; };
   $("mToTop").onclick = function () { location.href = "index.html"; };
   $("mCloseEdit").onclick = function () { $("doneModal").classList.remove("is-open"); };
 
   $("ok").onclick = function () {
     var trim = function (s) { return s.replace(/^\s+|\s+$/g, ""); };
-    var condCopy = {}, axisCopy = {}, i;
-    for (i = 0; i < C4.length; i++) {
-      var ck = C4[i].key;
-      if (state.cond[ck] !== undefined) condCopy[ck] = state.cond[ck];
-    }
-    var allAxis = A8_TECH.concat(A8_PHYS);
-    for (i = 0; i < allAxis.length; i++) {
-      var ak = allAxis[i].key;
-      if (state.axis[ak] !== undefined) axisCopy[ak] = state.axis[ak];
-    }
+    var condCopy = {}, axisCopy = {}, i, allAxis = A8_TECH.concat(A8_PHYS);
+    for (i = 0; i < C4.length; i++) if (state.cond[C4[i].key] !== undefined) condCopy[C4[i].key] = state.cond[C4[i].key];
+    for (i = 0; i < allAxis.length; i++) if (state.axis[allAxis[i].key] !== undefined) axisCopy[allAxis[i].key] = state.axis[allAxis[i].key];
+
     var summary = buildSummary();
     var payload = { uid: trim($("uid").value), date: $("mdate").value, timeSlot: state.ampm.slot || "", place: trim($("place").value), targetTime: trim($("targetTime").value), officialTime: trim($("officialTime").value), condition: condCopy, octagon8: axisCopy, summary: summary, memo: trim($("memo").value), analysisData: trim($("d1").value) };
     var dt = payload.timeSlot ? ((payload.date || "-") + " " + payload.timeSlot) : (payload.date || "-");
@@ -356,12 +351,22 @@
     if (payload.analysisData) lines.push("---\n" + payload.analysisData);
     var copyText = lines.join("\n");
 
-    saveDual(payload, copyText);
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(copyText).catch(function () {});
-
-    $("sendStatus").textContent = "上書き保存しました";
-    $("sendStatus").style.color = "#4ade80";
-    $("doneModal").classList.add("is-open");
+    var saveBtn = $("ok");
+    saveBtn.disabled = true;
+    var handleDone = function (res) {
+      saveBtn.disabled = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(copyText).catch(function () {});
+      if (res && res.ok) {
+        $("sendStatus").textContent = res.localOnly ? "端末内に保存しました" : "スプレッドシートに上書き保存しました";
+        $("sendStatus").style.color = "#4ade80";
+        $("doneModal").classList.add("is-open");
+      } else {
+        $("sendStatus").textContent = (res && res.message) ? res.message : "同期に失敗しました（端末内には保存済み）";
+        $("sendStatus").style.color = "#f87171";
+      }
+    };
+    var completeOcto = (window.OctCommon && window.OctCommon.playOctoSaving) ? window.OctCommon.playOctoSaving("カンカクヲ ドウキチュウ...", handleDone) : handleDone;
+    saveDual(payload, copyText, completeOcto);
   };
 
   renderButtons();
