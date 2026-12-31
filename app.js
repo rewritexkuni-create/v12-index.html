@@ -2,8 +2,18 @@
 (function () {
   "use strict";
   function $(id) { return document.getElementById(id); }
-  var K = { AUTH: "oct_auth_v1", ID: "oct_active_id_v1", PLAN: "oct_plan_v1", REM: "oct_remain_v1", SWIM: "oct_swimmers_v1", FREE_YM: "oct_free_ym_v1", FREE_CNT: "oct_free_cnt_v1", BOOT: "oct_boot_v1" };
-  var GAS_URL = "";
+  var K = {
+    AUTH: "oct_auth_v1",
+    ID: "oct_active_id_v1",
+    PLAN: "oct_plan_v1",
+    REM: "oct_remain_v1",
+    SWIM: "oct_swimmers_v1",
+    FREE_YM: "oct_free_ym_v1",
+    FREE_CNT: "oct_free_cnt_v1",
+    BOOT: "oct_boot_v1",
+    GAS: "oct_gas_url_v1"
+  };
+  var GAS_URL = "https://google.com";
   var firstMode = "tut";
 
   function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -12,6 +22,7 @@
   function ssSet(key, val) { try { sessionStorage.setItem(key, val); } catch (e) {} }
 
   ssSet(K.BOOT, "1");
+  lsSet(K.GAS, GAS_URL);
 
   function getFreeRemain() {
     var d = new Date();
@@ -58,12 +69,49 @@
   }
 
   function saveAccount(data) {
-    lsSet(K.AUTH, JSON.stringify({ loggedIn: true, email: data.email || "", name: data.name || "" }));
-    if (!lsGet(K.SWIM)) lsSet(K.SWIM, JSON.stringify(data.swimmers || [{ id: "OCT-0001" }, { id: "OCT-0002" }, { id: "OCT-0003" }]));
-    if (!lsGet(K.ID)) lsSet(K.ID, data.activeId || "OCT-0001");
-    lsSet(K.PLAN, data.plan || "free");
-    if (data.plan === "lite") lsSet(K.REM, String(data.remain != null ? data.remain : 7));
+    var acc = data.account || {};
+    var plan = acc.plan_type || data.plan || "free";
+    var rawSwimmers = Array.isArray(data.swimmers) ? data.swimmers : [];
+    var mappedSwimmers = [];
+
+    for (var i = 0; i < rawSwimmers.length; i++) {
+      var s = rawSwimmers[i] || {};
+      var sid = s.swimmer_id || s.id || "";
+      if (sid) {
+        mappedSwimmers.push({
+          id: sid,
+          name: s.swimmer_name || s.name || "",
+          grade: s.grade_age || "",
+          stroke: s.main_stroke || ""
+        });
+      }
+    }
+
+    if (mappedSwimmers.length === 0) mappedSwimmers = [{ id: "OCT-0001" }];
+
+    lsSet(K.AUTH, JSON.stringify({
+      loggedIn: true,
+      account_id: acc.account_id || "",
+      email: data.email || "",
+      name: acc.contractor_name || data.name || "",
+      status: data.status || "ACTIVE"
+    }));
+    lsSet(K.SWIM, JSON.stringify(mappedSwimmers));
+
+    var curId = lsGet(K.ID);
+    var exists = false;
+    for (var j = 0; j < mappedSwimmers.length; j++) {
+      if (mappedSwimmers[j].id === curId) { exists = true; break; }
+    }
+    lsSet(K.ID, exists ? curId : mappedSwimmers[0].id);
+
+    lsSet(K.PLAN, plan);
+    if (plan === "lite") {
+      var remVal = acc.lite_remaining != null ? acc.lite_remaining : (data.remain != null ? data.remain : 7);
+      lsSet(K.REM, String(remVal));
+    }
   }
+
   function showTop() {
     $("loadOv").classList.add("hidden");
     $("logoWrap").classList.add("hidden");
@@ -113,13 +161,24 @@
     var pass = $("inPass").value;
     if (!email || !pass) { $("loginErr").textContent = "メールアドレスと合言葉を入力してください。"; $("loginErr").classList.remove("hidden"); return; }
     if (!GAS_URL) { saveAccount({ email: email, plan: lsGet(K.PLAN) || "free" }); window.OctIntro.playOctoLoad(false, showTop); return; }
+
+    $("btnStart").disabled = true;
     sha256(pass).then(function (hash) {
-      return fetch(GAS_URL, { method: "POST", body: JSON.stringify({ action: "login", email: email, pass_hash: hash }) });
+      return fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "login", email: email, pass_hash: hash })
+      });
     }).then(function (res) { return res.json(); }).then(function (data) {
+      $("btnStart").disabled = false;
       if (!data.ok) { $("loginErr").textContent = data.message || "ログインできませんでした。"; $("loginErr").classList.remove("hidden"); return; }
-      saveAccount(data); window.OctIntro.playOctoLoad(false, showTop);
+      data.email = email;
+      saveAccount(data);
+      window.OctIntro.playOctoLoad(false, showTop);
     }).catch(function () {
-      $("loginErr").textContent = "通信エラーが発生しました。"; $("loginErr").classList.remove("hidden");
+      $("btnStart").disabled = false;
+      $("loginErr").textContent = "通信エラーが発生しました。";
+      $("loginErr").classList.remove("hidden");
     });
   };
 
