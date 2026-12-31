@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="common.css">
 <style>
   .wrap { max-width: 720px; margin: 0 auto; padding: 10px 10px 36px; display: flex; flex-direction: column; gap: 10px; }
+  @media (orientation: landscape) { .wrap { max-width: 960px; } }
   .page-h1 { font-size: 18px; font-weight: 700; color: var(--accent-light); padding-bottom: 6px; border-bottom: 1px solid var(--border-light); }
   .guide-card { background: var(--bg-card); border: 1px solid var(--border-light); border-left: 4px solid var(--accent-light); border-radius: 6px; padding: 10px 12px; font-size: 15px; color: var(--text-sub); line-height: 1.5; }
   .tab-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -35,17 +36,18 @@
   .peak { color: #38bdf8 !important; }
   .drop { color: #f87171 !important; }
   .chart-split { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; margin-top: 8px; }
-  .chart-pane { background: #090e1a; border: 1px solid #334155; border-radius: 5px; padding: 6px; }
-  .pane-title { font-size: 13px; color: var(--text-sub); text-align: center; margin-bottom: 4px; font-weight: 700; }
-  .bars-wrap { position: relative; height: 118px; padding-top: 16px; border-bottom: 1px solid #475569; display: flex; align-items: flex-end; justify-content: space-around; gap: 4px; }
-  .avg-line { position: absolute; left: 0; right: 0; border-top: 2px solid #facc15; pointer-events: none; z-index: 2; }
-  .avg-tag { position: absolute; right: 2px; top: -14px; font-size: 12px; color: #facc15; background: rgba(9,14,26,0.85); padding: 0 3px; }
-  .col { flex: 1; max-width: 38px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 13px; z-index: 1; }
+  .chart-pane { background: #090e1a; border: 1px solid #334155; border-radius: 5px; padding: 6px; overflow-x: auto; }
+  .pane-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 4px; }
+  .pane-title { font-size: 13px; color: var(--text-sub); font-weight: 700; }
+  .avg-tag { font-size: 12px; color: #facc15; font-weight: 700; white-space: nowrap; }
+  .bars-wrap { position: relative; min-width: max-content; height: 118px; padding-top: 16px; border-bottom: 1px solid #475569; display: flex; align-items: flex-end; justify-content: space-around; gap: 6px; }
+  .avg-line { position: absolute; left: 0; right: 0; border-top: 1px dashed #facc15; pointer-events: none; z-index: 2; }
+  .col { flex: 1; min-width: 40px; max-width: 44px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 13px; z-index: 1; }
   .stick { width: 100%; min-height: 8px; background: #94a3b8; border-radius: 6px 6px 2px 2px; margin-top: 2px; }
   .stick.peak { background: #38bdf8; }
   .stick.drop { background: #f87171; }
-  .lbls { display: flex; justify-content: space-around; gap: 4px; margin-top: 4px; font-size: 12px; color: var(--text-sub); text-align: center; }
-  .lbls div { flex: 1; max-width: 48px; line-height: 1.2; }
+  .lbls { display: flex; justify-content: space-around; gap: 6px; min-width: max-content; margin-top: 4px; font-size: 12px; color: var(--text-sub); text-align: center; }
+  .lbls div { flex: 1; min-width: 40px; max-width: 52px; line-height: 1.2; }
   .memo-view { background: var(--bg-card); border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; font-size: 15px; white-space: pre-wrap; margin-bottom: 10px; color: var(--text-main); line-height: 1.5; }
   .act-btn { height: 38px; border: 1px solid var(--accent-light); border-radius: 6px; background: var(--accent-main); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
   .act-btn.sub { background: var(--bg-input); border-color: var(--border-light); color: var(--text-main); }
@@ -210,9 +212,10 @@
   }
 
   function buildPaneHtml(title, segs, scale, avgV) {
-    if (!segs || segs.length === 0) return '<div class="chart-pane"><div class="pane-title">' + esc(title) + '</div><div style="font-size:10px;color:#64748b;text-align:center;padding:42px 0;">データなし</div></div>';
+    if (!segs || segs.length === 0) return '<div class="chart-pane"><div class="pane-head"><div class="pane-title">' + esc(title) + '</div></div><div style="font-size:10px;color:#64748b;text-align:center;padding:42px 0;">データなし</div></div>';
     var avgPct = Math.min(96, Math.max(4, Math.round((avgV / scale) * 100)));
-    var bars = '<div class="avg-line" style="bottom:' + avgPct + '%"><span class="avg-tag">平均 ' + avgV.toFixed(2) + "</span></div>";
+    var head = '<div class="pane-head"><div class="pane-title">' + esc(title) + '</div><div class="avg-tag">平均 ' + avgV.toFixed(2) + '</div></div>';
+    var bars = '<div class="avg-line" style="bottom:' + avgPct + '%"></div>';
     var lbls = "";
     for (var i = 0; i < segs.length; i++) {
       var h = Math.min(100, Math.max(8, Math.round((segs[i].v / scale) * 100)));
@@ -220,7 +223,7 @@
       bars += '<div class="col"><b>' + segs[i].v.toFixed(2) + '</b><div class="stick ' + cls + '" style="height:' + h + '%"></div></div>';
       lbls += "<div>" + esc(segs[i].n) + "</div>";
     }
-    return '<div class="chart-pane"><div class="pane-title">' + esc(title) + '</div><div class="bars-wrap">' + bars + '</div><div class="lbls">' + lbls + "</div></div>";
+    return '<div class="chart-pane">' + head + '<div class="bars-wrap">' + bars + '</div><div class="lbls">' + lbls + "</div></div>";
   }
 
   function chartHtml(it) {
@@ -235,6 +238,7 @@
       '<div class="stat"><span>ラスト</span><b class="' + (st.lastD < 0 ? "drop" : "") + '">' + (st.lastD >= 0 ? "+" : "") + st.lastD.toFixed(2) + "</b><span>" + esc(st.all[st.all.length - 1].n) + "</span></div>" +
       '</div><div class="chart-split">' + buildPaneHtml("浮上・水中", st.uw, scale, st.avgV) + buildPaneHtml("全体区間", st.main, scale, st.avgV) + "</div></div>";
   }
+
   function memoOnlyText(it) {
     var lines = [];
     var sum = (it.sn && it.sn.summary) ? String(it.sn.summary).replace(/^\s+|\s+$/g, "") : "";
