@@ -169,6 +169,7 @@
     }
     return cTxt + "の状態で、" + tTxt + "、" + pTxt + "という感覚だった。";
   }
+
   function renderButtons() {
     var i, j, html = "";
     for (i = 0; i < C4.length; i++) {
@@ -217,6 +218,7 @@
     if (mTgt && mTgt[1] && !$("targetTime").value) $("targetTime").value = mTgt[1];
     if (mOff && mOff[1] && !$("officialTime").value) $("officialTime").value = mOff[1];
   }
+
   function restoreNote(sn) {
     if (!sn) return;
     if (sn.uid) $("uid").value = sn.uid;
@@ -243,40 +245,55 @@
     return "";
   }
 
+  function applyLogRecord(rec) {
+    if (!rec) return;
+    if (rec.id || rec.swimmer_id) $("uid").value = rec.id || rec.swimmer_id;
+    if (rec.syncNote) { restoreNote(rec.syncNote); return; }
+    var raw = rec.copyText || rec.modalText || rec.summary_text || "";
+    if (raw) { $("d1").value = raw; parseAnalysisText(raw); }
+    var s2 = parseJson(rec.step2_data, null);
+    if (s2 && typeof s2 === "object") {
+      if (s2.memo && !$("memo").value) $("memo").value = s2.memo;
+      if (s2.uid || s2.condition || s2.octagon8) restoreNote(s2);
+    } else if (rec.memo && !$("memo").value) {
+      $("memo").value = rec.memo;
+    }
+  }
+
   function initData() {
     var d = new Date();
     var mm = String(d.getMonth() + 1), dd = String(d.getDate());
     $("mdate").value = d.getFullYear() + "-" + (mm.length < 2 ? "0" + mm : mm) + "-" + (dd.length < 2 ? "0" + dd : dd);
-    $("uid").value = (window.OctCommon && window.OctCommon.getActiveId) ? window.OctCommon.getActiveId() : (lsGet("oct_active_id_v1") || "OCT-0001");
+    var activeId = (window.OctCommon && window.OctCommon.getActiveId) ? window.OctCommon.getActiveId() : (lsGet("oct_active_id_v1") || "OCT-0001");
+    $("uid").value = activeId;
 
     var editId = getParam("edit");
     var logs = parseJson(lsGet("oct_logs_v1"), []);
     if (editId) {
+      editTargetKey = editId;
+      $("editBadge").classList.add("is-show");
       for (var i = 0; i < logs.length; i++) {
         var k = logs[i].log_id || logs[i].savedAt || String(i);
-        if (k === editId) {
-          editTargetKey = k;
-          $("editBadge").classList.add("is-show");
-          if (logs[i].id) $("uid").value = logs[i].id;
-          if (logs[i].syncNote) restoreNote(logs[i].syncNote);
-          else {
-            var raw = logs[i].copyText || logs[i].modalText || "";
-            $("d1").value = raw;
-            if (logs[i].memo) $("memo").value = logs[i].memo;
-            parseAnalysisText(raw);
-          }
-          return;
-        }
+        if (k === editId) { applyLogRecord(logs[i]); return; }
       }
+      if (String(editId).indexOf("LOG-") === 0 && window.OctCommon && typeof window.OctCommon.fetchHistoryFromGas === "function") {
+        window.OctCommon.fetchHistoryFromGas(activeId).then(function (res) {
+          if (!res || !res.ok || !Array.isArray(res.logs)) return;
+          for (var j = 0; j < res.logs.length; j++) {
+            if (res.logs[j].log_id === editId) { applyLogRecord(res.logs[j]); break; }
+          }
+        });
+      }
+      return;
     }
 
     var draft = parseJson(ssGet("oct_draft_sync_v1"), null);
     if (draft) {
-      if (draft.log_id || draft.savedAt) editTargetKey = draft.log_id || draft.savedAt;
-      if (draft.id) $("uid").value = draft.id;
-      var dt = draft.copyText || draft.modalText || "";
-      if (dt) { $("d1").value = dt; parseAnalysisText(dt); }
-      if (draft.memo && !$("memo").value) $("memo").value = draft.memo;
+      if (draft.log_id || draft.savedAt) {
+        editTargetKey = draft.log_id || draft.savedAt;
+        if (String(editTargetKey).indexOf("LOG-") === 0) $("editBadge").classList.add("is-show");
+      }
+      applyLogRecord(draft);
     }
 
     var pMap = { uid: "uid", date: "mdate", place: "place", target: "targetTime", official: "officialTime", d: "d1" };
@@ -286,17 +303,16 @@
     }
   }
 
-    function saveDual(payload, copyText, onDone) {
+  function saveDual(payload, copyText, onDone) {
     var logs = parseJson(lsGet("oct_logs_v1"), []);
     var nowIso = new Date().toISOString();
-    var updated = false, isServerLog = false;
+    var updated = false;
 
     for (var i = 0; i < logs.length; i++) {
       var k = logs[i].log_id || logs[i].savedAt || String(i);
       var sameText = payload.analysisData && ((logs[i].copyText || logs[i].modalText || "").indexOf(payload.analysisData.slice(0, 40)) >= 0);
       if ((editTargetKey && k === editTargetKey) || (!editTargetKey && sameText)) {
         editTargetKey = k;
-        isServerLog = String(editTargetKey).indexOf("LOG-") === 0;
         logs[i].id = payload.uid || logs[i].id;
         logs[i].memo = payload.memo;
         logs[i].syncNote = payload;
@@ -307,9 +323,11 @@
       }
     }
 
+    var isServerLog = String(editTargetKey || "").indexOf("LOG-") === 0;
     if (!updated) {
-      var entry = { log_id: "SN-" + Date.now(), id: payload.uid || "OCT-0001", tool_type: "syncnote", memo: payload.memo, modalText: copyText, copyText: copyText, syncNote: payload, step2_data: copyText, savedAt: nowIso, updatedAt: nowIso };
-      editTargetKey = entry.log_id;
+      var newId = isServerLog ? editTargetKey : ("SN-" + Date.now());
+      var entry = { log_id: newId, id: payload.uid || "OCT-0001", tool_type: "syncnote", memo: payload.memo, modalText: copyText, copyText: copyText, syncNote: payload, step2_data: copyText, savedAt: nowIso, updatedAt: nowIso };
+      editTargetKey = newId;
       logs.unshift(entry);
     }
 
