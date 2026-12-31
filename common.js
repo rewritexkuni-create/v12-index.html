@@ -1,4 +1,4 @@
-/* octagon system / RewritEx — analyze_race v1.3 (common.js - 前半) */
+/* octagon system / RewritEx — analyze_race v1.3 (common.js - 前半 MASTER対応) */
 (function () {
   "use strict";
 
@@ -27,11 +27,8 @@
     try { return JSON.parse(raw); } catch (e) { return fallback; }
   }
 
-  function getGasUrl() {
-    return lsGet(K.GAS) || DEFAULT_GAS_URL;
-  }
+  function getGasUrl() { return lsGet(K.GAS) || DEFAULT_GAS_URL; }
 
-  /* ボタン操作音（計測画面の計測ボタン限定・標準音量） */
   var audioCtx = null;
   function playBeep(freq, dur) {
     try {
@@ -70,30 +67,32 @@
     var t = e.target;
     while (t && t !== document) {
       if (t.id === "octCommonHeader" || t.id === "octCommonFooter") return;
-      if (t.classList && t.classList.contains("btn-3d")) {
-        playBeep(920, 0.04);
-        return;
-      }
+      if (t.classList && t.classList.contains("btn-3d")) { playBeep(920, 0.04); return; }
       t = t.parentNode;
     }
   }
 
   document.addEventListener("touchstart", handleMeasureTap, { passive: true });
-  document.addEventListener("mousedown", function (e) {
-    if ("ontouchstart" in window) return;
-    handleMeasureTap(e);
-  });
+  document.addEventListener("mousedown", function (e) { if (!("ontouchstart" in window)) handleMeasureTap(e); });
 
   function getCurrentYM() {
     var d = new Date();
     var m = String(d.getMonth() + 1);
-    if (m.length < 2) m = "0" + m;
-    return d.getFullYear() + "-" + m;
+    return d.getFullYear() + "-" + (m.length < 2 ? "0" + m : m);
   }
 
   function getPlan() { return lsGet(K.PLAN) || "free"; }
   function isFreePlan() { return getPlan() === "free"; }
+  function isMasterPlan() { return getPlan() === "master"; }
 
+  function getTargetAccountId(swimmerId) {
+    var list = parseJson(lsGet(K.SWIM), []);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id === swimmerId && list[i].account_id) return list[i].account_id;
+    }
+    var auth = parseJson(lsGet(K.AUTH), {});
+    return auth.account_id || "";
+  }
   function initStorage() {
     if (!lsGet(K.GAS)) lsSet(K.GAS, DEFAULT_GAS_URL);
     if (!lsGet(K.SWIM)) lsSet(K.SWIM, JSON.stringify([{ id: "OCT-0001" }]));
@@ -106,6 +105,7 @@
 
   function getRemainText() {
     var plan = getPlan();
+    if (plan === "master") return "MASTER";
     if (plan === "free") return "今月残" + Math.max(0, parseInt(lsGet(K.FREE_CNT) || "0", 10)) + "回";
     if (plan === "lite") return "残" + Math.max(0, parseInt(lsGet(K.REM) || "0", 10)) + "回";
     return "";
@@ -155,7 +155,8 @@
     var gasUrl = getGasUrl();
     var auth = parseJson(lsGet(K.AUTH), null);
     if (!gasUrl || !auth || !window.fetch) return Promise.resolve({ ok: false });
-    var bodyData = copyObj({ action: "sync_step2", account_id: auth.account_id || "" }, data);
+    var swimmerId = lsGet(K.ID) || "OCT-0001";
+    var bodyData = copyObj({ action: "sync_step2", account_id: getTargetAccountId(swimmerId) }, data);
     return fetch(gasUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -170,14 +171,10 @@
     return fetch(gasUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action: "get_history",
-        swimmer_id: swimmerId,
-        plan_type: plan
-      })
+      body: JSON.stringify({ action: "get_history", swimmer_id: swimmerId, plan_type: plan })
     }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, logs: [] }; });
   }
-  /* common.js - 後半パートA（タコローディング＆次アクション導線） */
+
   function playOctoSaving(msgText, onDone) {
     var ov = document.getElementById("octSaveLoadOv");
     if (!ov) {
@@ -204,7 +201,6 @@
     }
 
     var tick = 0, last = 0, animFinished = false, apiFinished = false, apiRes = null;
-
     function drawMini(ox, oy, bob, spin) {
       if (!ctx) return;
       for (var y = 0; y < 10; y++) {
@@ -218,14 +214,7 @@
         }
       }
     }
-
-    function tryFinish() {
-      if (animFinished && apiFinished) {
-        ov.style.display = "none";
-        if (onDone) onDone(apiRes);
-      }
-    }
-
+    function tryFinish() { if (animFinished && apiFinished) { ov.style.display = "none"; if (onDone) onDone(apiRes); } }
     function frame(ts) {
       if (ts - last >= 120) {
         last = ts;
@@ -242,14 +231,9 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-
-    return function completeApi(res) {
-      apiRes = res;
-      apiFinished = true;
-      if (tick >= 12) { animFinished = true; tryFinish(); }
-    };
+    return function completeApi(res) { apiRes = res; apiFinished = true; if (tick >= 12) { animFinished = true; tryFinish(); } };
   }
-  /* common.js - 後半パートB-1（次アクション導線＆フッター描画） */
+
   function injectNextActions() {
     var sumText = document.getElementById("sumText");
     if (!sumText || !sumText.parentNode) return;
@@ -261,9 +245,7 @@
     var btns = mdl.querySelectorAll("button");
     var closeBtn = null;
     for (var i = 0; i < btns.length; i++) {
-      if (btns[i].textContent.indexOf("閉じる") >= 0 || btns[i].textContent.indexOf("解析を続ける") >= 0) {
-        closeBtn = btns[i];
-      }
+      if (btns[i].textContent.indexOf("閉じる") >= 0 || btns[i].textContent.indexOf("解析を続ける") >= 0) closeBtn = btns[i];
     }
 
     if (isFreePlan()) {
@@ -272,7 +254,6 @@
     }
 
     if (closeBtn) closeBtn.style.display = "none";
-
     var box = document.createElement("div");
     box.id = "octNextActions";
     box.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-top:4px;";
@@ -305,7 +286,7 @@
       "<div>※2 撮影位置や画角・角度により誤差が生じるため、計測値は参考値としてご活用ください。</div>" +
       "<div>※3 ヒントや数値傾向は一般的な参考例です。目的に合わせてご判断ください。</div></div>" +
       '<div class="footer-brand">octagon system / RewritEx — analyze_race v1.3</div></footer>';
-        /* common.js - 後半パートB-2（保存処理・体験枠サーバー消費・初期化） */
+
     var saveBtn = document.getElementById("octSaveBtn");
     var memo = document.getElementById("octMemo");
     var timer = null;
@@ -332,7 +313,7 @@
     }
 
     saveBtn.onclick = function () {
-      var plan = getPlan(), freeMode = plan === "free", liteMode = plan === "lite";
+      var plan = getPlan(), masterMode = isMasterPlan(), freeMode = plan === "free", liteMode = plan === "lite";
       var fCnt = parseInt(lsGet(K.FREE_CNT) || "0", 10), rem = parseInt(lsGet(K.REM) || "0", 10);
       if (freeMode && fCnt <= 0) { alert("今月の体験枠（3回）は終了しました。"); return; }
       if (liteMode && rem <= 0) { alert("残回数が0回です。"); return; }
@@ -342,17 +323,12 @@
       if (!pageData || !pageData.modalText) { alert("計測データがありません。"); return; }
       if (pageData.hasErr && !confirm("赤枠（未入力または数値異常）があります。このまま続けますか？")) return;
 
-      var auth = parseJson(lsGet(K.AUTH), {}), gasUrl = getGasUrl(), swimmerId = lsGet(K.ID) || "OCT-0001";
+      var gasUrl = getGasUrl(), swimmerId = lsGet(K.ID) || "OCT-0001", targetAccId = getTargetAccountId(swimmerId);
 
       if (freeMode) {
         var nextF = Math.max(0, fCnt - 1);
         if (!confirm("体験枠を1回消費してまとめますか？（今月残" + fCnt + "回 → " + nextF + "回）")) return;
-        if (!gasUrl || !auth.account_id) {
-          lsSet(K.FREE_CNT, String(nextF));
-          document.getElementById("octRem").textContent = getRemainText();
-          openResultModal(pageData.modalText);
-          return;
-        }
+        if (!gasUrl || !targetAccId) { lsSet(K.FREE_CNT, String(nextF)); document.getElementById("octRem").textContent = getRemainText(); openResultModal(pageData.modalText); return; }
         saveBtn.disabled = true;
         var finishFreeOcto = playOctoSaving("タイケンワクヲ カクニンチュウ...", function (res) {
           saveBtn.disabled = false;
@@ -365,17 +341,13 @@
           document.getElementById("octRem").textContent = getRemainText();
           openResultModal(pageData.modalText);
         });
-        fetch(gasUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "consume_free", account_id: auth.account_id })
-        }).then(function (r) { return r.json(); }).then(function (res) { finishFreeOcto(res); }).catch(function () { finishFreeOcto({ ok: false }); });
+        fetch(gasUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "consume_free", account_id: targetAccId }) })
+          .then(function (r) { return r.json(); }).then(function (res) { finishFreeOcto(res); }).catch(function () { finishFreeOcto({ ok: false }); });
         return;
       }
 
       if (liteMode && !confirm("残回数を1回消費して保存しますか？（残" + rem + "回 → " + Math.max(0, rem - 1) + "回）")) return;
-
-      if (!gasUrl || !auth.account_id) {
+      if (!gasUrl || !targetAccId) {
         if (liteMode) { lsSet(K.REM, String(Math.max(0, rem - 1))); document.getElementById("octRem").textContent = getRemainText(); }
         finishLocalSave(pageData, memoText, null, null);
         return;
@@ -393,14 +365,14 @@
       fetch(gasUrl, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "save_analysis", tx_token: generateTxToken(), account_id: auth.account_id, swimmer_id: swimmerId, tool_type: pageData.distance || pageData.toolType || getToolType(), stroke: pageData.stroke || "", meta_info: metaObj, summary_text: pageData.summaryText || pageData.modalText || "", csv_data: pageData.csv || pageData.csvText || "", step2_data: memoText ? JSON.stringify({ memo: memoText }) : "" })
+        body: JSON.stringify({ action: "save_analysis", tx_token: generateTxToken(), account_id: targetAccId, swimmer_id: swimmerId, is_master: masterMode, tool_type: pageData.distance || pageData.toolType || getToolType(), stroke: pageData.stroke || "", meta_info: metaObj, summary_text: pageData.summaryText || pageData.modalText || "", csv_data: pageData.csv || pageData.csvText || "", step2_data: memoText ? JSON.stringify({ memo: memoText }) : "" })
       }).then(function (r) { return r.json(); }).then(function (res) { finishOcto(res); }).catch(function () { finishOcto({ ok: false }); });
     };
 
     document.getElementById("octResetBtn").onclick = function () { memo.value = ""; if (window.OctAnalyzePage && window.OctAnalyzePage.resetAll) window.OctAnalyzePage.resetAll(); };
   }
 
-  window.OctCommon = { K: K, getPlan: getPlan, isFreePlan: isFreePlan, getActiveId: function () { return lsGet(K.ID) || "OCT-0001"; }, syncStep2ToGas: syncStep2ToGas, fetchHistoryFromGas: fetchHistoryFromGas, playOctoSaving: playOctoSaving };
+  window.OctCommon = { K: K, getPlan: getPlan, isFreePlan: isFreePlan, isMasterPlan: isMasterPlan, getActiveId: function () { return lsGet(K.ID) || "OCT-0001"; }, getTargetAccountId: getTargetAccountId, syncStep2ToGas: syncStep2ToGas, fetchHistoryFromGas: fetchHistoryFromGas, playOctoSaving: playOctoSaving };
 
   document.addEventListener("DOMContentLoaded", function () {
     if (!ssGet(K.BOOT) || !lsGet(K.AUTH)) { location.href = "index.html"; return; }
