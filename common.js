@@ -305,7 +305,7 @@
       "<div>※2 撮影位置や画角・角度により誤差が生じるため、計測値は参考値としてご活用ください。</div>" +
       "<div>※3 ヒントや数値傾向は一般的な参考例です。目的に合わせてご判断ください。</div></div>" +
       '<div class="footer-brand">octagon system / RewritEx — analyze_race v1.3</div></footer>';
-    /* common.js - 後半パートB-2（保存処理・GAS通信・初期化） */
+        /* common.js - 後半パートB-2（保存処理・体験枠サーバー消費・初期化） */
     var saveBtn = document.getElementById("octSaveBtn");
     var memo = document.getElementById("octMemo");
     var timer = null;
@@ -342,18 +342,39 @@
       if (!pageData || !pageData.modalText) { alert("計測データがありません。"); return; }
       if (pageData.hasErr && !confirm("赤枠（未入力または数値異常）があります。このまま続けますか？")) return;
 
+      var auth = parseJson(lsGet(K.AUTH), {}), gasUrl = getGasUrl(), swimmerId = lsGet(K.ID) || "OCT-0001";
+
       if (freeMode) {
         var nextF = Math.max(0, fCnt - 1);
         if (!confirm("体験枠を1回消費してまとめますか？（今月残" + fCnt + "回 → " + nextF + "回）")) return;
-        lsSet(K.FREE_CNT, String(nextF));
-        document.getElementById("octRem").textContent = getRemainText();
-        openResultModal(pageData.modalText);
+        if (!gasUrl || !auth.account_id) {
+          lsSet(K.FREE_CNT, String(nextF));
+          document.getElementById("octRem").textContent = getRemainText();
+          openResultModal(pageData.modalText);
+          return;
+        }
+        saveBtn.disabled = true;
+        var finishFreeOcto = playOctoSaving("タイケンワクヲ カクニンチュウ...", function (res) {
+          saveBtn.disabled = false;
+          if (!res || !res.ok) {
+            if (res && res.lite_remaining != null) { lsSet(K.FREE_CNT, String(res.lite_remaining)); document.getElementById("octRem").textContent = getRemainText(); }
+            alert((res && res.message) ? res.message : "体験枠の確認に失敗しました。");
+            return;
+          }
+          lsSet(K.FREE_CNT, String(res.lite_remaining));
+          document.getElementById("octRem").textContent = getRemainText();
+          openResultModal(pageData.modalText);
+        });
+        fetch(gasUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "consume_free", account_id: auth.account_id })
+        }).then(function (r) { return r.json(); }).then(function (res) { finishFreeOcto(res); }).catch(function () { finishFreeOcto({ ok: false }); });
         return;
       }
 
       if (liteMode && !confirm("残回数を1回消費して保存しますか？（残" + rem + "回 → " + Math.max(0, rem - 1) + "回）")) return;
 
-      var auth = parseJson(lsGet(K.AUTH), {}), gasUrl = getGasUrl(), swimmerId = lsGet(K.ID) || "OCT-0001";
       if (!gasUrl || !auth.account_id) {
         if (liteMode) { lsSet(K.REM, String(Math.max(0, rem - 1))); document.getElementById("octRem").textContent = getRemainText(); }
         finishLocalSave(pageData, memoText, null, null);
