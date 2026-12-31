@@ -13,7 +13,7 @@
     BOOT: "oct_boot_v1",
     GAS: "oct_gas_url_v1"
   };
-  var GAS_URL = "https://google.com";
+  var GAS_URL = "https://script.google.com/macros/s/AKfycbz-81ep_ryP83YoT6G3tr8KJzXPAFOetaSlTTGFDmEONbfUyysGb_11q-4nbRCz_VQx/exec";
   var firstMode = "tut";
 
   function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
