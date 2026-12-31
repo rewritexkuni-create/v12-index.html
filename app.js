@@ -1,4 +1,4 @@
-/* octagon system / RewritEx — analyze_race v1.3 (app.js - 前半) */
+/* octagon system / RewritEx — analyze_race v1.3 (app.js - 前半 MASTER対応) */
 (function () {
   "use strict";
   function $(id) { return document.getElementById(id); }
@@ -80,6 +80,7 @@
       if (sid) {
         mappedSwimmers.push({
           id: sid,
+          account_id: s.account_id || acc.account_id || "",
           name: s.swimmer_name || s.name || "",
           grade: s.grade_age || "",
           stroke: s.main_stroke || ""
@@ -87,7 +88,7 @@
       }
     }
 
-    if (mappedSwimmers.length === 0) mappedSwimmers = [{ id: "OCT-0001" }];
+    if (mappedSwimmers.length === 0) mappedSwimmers = [{ id: "OCT-0001", account_id: acc.account_id || "" }];
 
     lsSet(K.AUTH, JSON.stringify({
       loggedIn: true,
@@ -117,7 +118,7 @@
       lsSet(K.FREE_CNT, String(acc.lite_remaining));
     }
   }
-  /* app.js - 後半 */
+  /* app.js - 後半 MASTER対応 */
   function showTop() {
     $("loadOv").classList.add("hidden");
     $("logoWrap").classList.add("hidden");
@@ -125,8 +126,30 @@
     $("topScreen").classList.remove("hidden");
     window.OctIntro.drawWatermark();
     var plan = lsGet(K.PLAN) || "free";
-    $("topId").textContent = lsGet(K.ID) || "OCT-0001";
-    $("topRem").textContent = plan === "free" ? "今月残" + getFreeRemain() + "回" : (plan === "lite" ? "残" + (lsGet(K.REM) || "0") + "回" : "");
+    var curId = lsGet(K.ID) || "OCT-0001";
+    var topIdEl = $("topId");
+    var topSelEl = $("topIdSel");
+
+    if (plan === "master" && topSelEl) {
+      topIdEl.classList.add("hidden");
+      topSelEl.classList.remove("hidden");
+      var list = [];
+      try { list = JSON.parse(lsGet(K.SWIM) || "[]"); } catch (e) {}
+      var opts = "";
+      for (var s = 0; s < list.length; s++) {
+        var sid = list[s].id || "";
+        var sname = list[s].name ? (" (" + list[s].name + ")") : "";
+        opts += '<option value="' + sid + '"' + (sid === curId ? " selected" : "") + ">" + sid + sname + "</option>";
+      }
+      topSelEl.innerHTML = opts;
+      topSelEl.onchange = function () { lsSet(K.ID, topSelEl.value); };
+    } else {
+      if (topSelEl) topSelEl.classList.add("hidden");
+      topIdEl.classList.remove("hidden");
+      topIdEl.textContent = curId;
+    }
+
+    $("topRem").textContent = plan === "master" ? "MASTER" : (plan === "free" ? "今月残" + getFreeRemain() + "回" : (plan === "lite" ? "残" + (lsGet(K.REM) || "0") + "回" : ""));
     var locks = document.querySelectorAll(".t-cmd[data-lock='1']");
     for (var i = 0; i < locks.length; i++) {
       var isLock = plan === "free";
@@ -164,21 +187,31 @@
   $("btnStart").onclick = function () {
     $("loginErr").classList.add("hidden");
     var email = $("inEmail").value.replace(/^\s+|\s+$/g, "");
-    var pass = $("inPass").value;
-    if (!email || !pass) { $("loginErr").textContent = "メールアドレスと合言葉を入力してください。"; $("loginErr").classList.remove("hidden"); return; }
+    var pass = $("inPass").value.replace(/^\s+|\s+$/g, "");
+    var masterCand = (/^OCTM(\d)\1{3}$/i.test(email)) ? email.toUpperCase() : ((/^OCTM(\d)\1{3}$/i.test(pass)) ? pass.toUpperCase() : "");
+
+    if (!masterCand && (!email || !pass)) {
+      $("loginErr").textContent = "メールアドレスと合言葉を入力してください。";
+      $("loginErr").classList.remove("hidden");
+      return;
+    }
     if (!GAS_URL) { saveAccount({ email: email, plan: lsGet(K.PLAN) || "free" }); window.OctIntro.playOctoLoad(false, showTop); return; }
 
     $("btnStart").disabled = true;
-    sha256(pass).then(function (hash) {
+    var reqPromise = masterCand
+      ? Promise.resolve({ action: "login", master_code: masterCand })
+      : sha256(pass).then(function (hash) { return { action: "login", email: email, pass_hash: hash }; });
+
+    reqPromise.then(function (payload) {
       return fetch(GAS_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "login", email: email, pass_hash: hash })
+        body: JSON.stringify(payload)
       });
     }).then(function (res) { return res.json(); }).then(function (data) {
       $("btnStart").disabled = false;
       if (!data.ok) { $("loginErr").textContent = data.message || "ログインできませんでした。"; $("loginErr").classList.remove("hidden"); return; }
-      data.email = email;
+      data.email = masterCand ? "MASTER" : email;
       saveAccount(data);
       window.OctIntro.playOctoLoad(false, showTop);
     }).catch(function () {
