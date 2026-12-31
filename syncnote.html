@@ -116,6 +116,7 @@
     <button type="button" class="btn-3d" id="mCloseEdit">編集を続ける</button>
   </div>
 </div>
+
 <script src="common.js"></script>
 <script>
 (function () {
@@ -228,7 +229,10 @@
     if (sn.targetTime) $("targetTime").value = sn.targetTime;
     if (sn.officialTime) $("officialTime").value = sn.officialTime;
     if (sn.memo) $("memo").value = sn.memo;
-    if (sn.analysisData) $("d1").value = sn.analysisData;
+    if (sn.analysisData) {
+      var pureData = String(sn.analysisData).split("\n---\n").pop().replace(/^\s+|\s+$/g, "");
+      $("d1").value = pureData;
+    }
     var i, allAxis = A8_TECH.concat(A8_PHYS);
     if (sn.condition) for (i = 0; i < C4.length; i++) setSel("cond", C4[i].key, sn.condition[C4[i].key]);
     if (sn.octagon8) for (i = 0; i < allAxis.length; i++) setSel("axis", allAxis[i].key, sn.octagon8[allAxis[i].key]);
@@ -248,16 +252,16 @@
   function applyLogRecord(rec) {
     if (!rec) return;
     if (rec.id || rec.swimmer_id) $("uid").value = rec.id || rec.swimmer_id;
-    if (rec.syncNote) { restoreNote(rec.syncNote); return; }
-    var raw = rec.copyText || rec.modalText || rec.summary_text || "";
-    if (raw) { $("d1").value = raw; parseAnalysisText(raw); }
-    var s2 = parseJson(rec.step2_data, null);
-    if (s2 && typeof s2 === "object") {
-      if (s2.memo && !$("memo").value) $("memo").value = s2.memo;
-      if (s2.uid || s2.condition || s2.octagon8) restoreNote(s2);
-    } else if (rec.memo && !$("memo").value) {
-      $("memo").value = rec.memo;
+    var s2 = rec.syncNote || parseJson(rec.step2_data, null);
+    if (s2 && typeof s2 === "object" && (s2.condition || s2.octagon8 || s2.uid)) {
+      restoreNote(s2);
+      return;
     }
+    var raw = rec.summary_text || rec.copyText || rec.modalText || "";
+    var pure = raw.split("\n---\n").pop().replace(/^\s+|\s+$/g, "");
+    if (pure) { $("d1").value = pure; parseAnalysisText(pure); }
+    if (s2 && s2.memo && !$("memo").value) $("memo").value = s2.memo;
+    else if (rec.memo && !$("memo").value) $("memo").value = rec.memo;
   }
 
   function initData() {
@@ -307,16 +311,16 @@
     var logs = parseJson(lsGet("oct_logs_v1"), []);
     var nowIso = new Date().toISOString();
     var updated = false;
+    var saveObj = { text: copyText, uid: payload.uid, date: payload.date, timeSlot: payload.timeSlot, place: payload.place, targetTime: payload.targetTime, officialTime: payload.officialTime, condition: payload.condition, octagon8: payload.octagon8, summary: payload.summary, memo: payload.memo, analysisData: payload.analysisData };
+    var saveJson = JSON.stringify(saveObj);
 
     for (var i = 0; i < logs.length; i++) {
       var k = logs[i].log_id || logs[i].savedAt || String(i);
-      var sameText = payload.analysisData && ((logs[i].copyText || logs[i].modalText || "").indexOf(payload.analysisData.slice(0, 40)) >= 0);
-      if ((editTargetKey && k === editTargetKey) || (!editTargetKey && sameText)) {
-        editTargetKey = k;
+      if (editTargetKey && k === editTargetKey) {
         logs[i].id = payload.uid || logs[i].id;
         logs[i].memo = payload.memo;
         logs[i].syncNote = payload;
-        logs[i].step2_data = copyText;
+        logs[i].step2_data = saveJson;
         logs[i].updatedAt = nowIso;
         updated = true;
         break;
@@ -326,14 +330,13 @@
     var isServerLog = String(editTargetKey || "").indexOf("LOG-") === 0;
     if (!updated) {
       var newId = isServerLog ? editTargetKey : ("SN-" + Date.now());
-      var entry = { log_id: newId, id: payload.uid || "OCT-0001", tool_type: "syncnote", memo: payload.memo, modalText: copyText, copyText: copyText, syncNote: payload, step2_data: copyText, savedAt: nowIso, updatedAt: nowIso };
+      logs.unshift({ log_id: newId, id: payload.uid || "OCT-0001", tool_type: "syncnote", memo: payload.memo, modalText: payload.analysisData || copyText, copyText: payload.analysisData || copyText, syncNote: payload, step2_data: saveJson, savedAt: nowIso, updatedAt: nowIso });
       editTargetKey = newId;
-      logs.unshift(entry);
     }
 
     lsSet("oct_logs_v1", JSON.stringify(logs));
     if (isServerLog && window.OctCommon && typeof window.OctCommon.syncStep2ToGas === "function") {
-      window.OctCommon.syncStep2ToGas({ log_id: editTargetKey, swimmer_id: payload.uid, step2_data: copyText }).then(function (res) { if (onDone) onDone(res); });
+      window.OctCommon.syncStep2ToGas({ log_id: editTargetKey, swimmer_id: payload.uid, step2_data: saveJson }).then(function (res) { if (onDone) onDone(res); });
     } else {
       if (onDone) onDone({ ok: true, localOnly: true });
     }
@@ -363,7 +366,8 @@
     for (i = 0; i < allAxis.length; i++) if (state.axis[allAxis[i].key] !== undefined) axisCopy[allAxis[i].key] = state.axis[allAxis[i].key];
 
     var summary = buildSummary();
-    var payload = { uid: trim($("uid").value), date: $("mdate").value, timeSlot: state.ampm.slot || "", place: trim($("place").value), targetTime: trim($("targetTime").value), officialTime: trim($("officialTime").value), condition: condCopy, octagon8: axisCopy, summary: summary, memo: trim($("memo").value), analysisData: trim($("d1").value) };
+    var pureData = trim($("d1").value).split("\n---\n").pop().replace(/^\s+|\s+$/g, "");
+    var payload = { uid: trim($("uid").value), date: $("mdate").value, timeSlot: state.ampm.slot || "", place: trim($("place").value), targetTime: trim($("targetTime").value), officialTime: trim($("officialTime").value), condition: condCopy, octagon8: axisCopy, summary: summary, memo: trim($("memo").value), analysisData: pureData };
     var dt = payload.timeSlot ? ((payload.date || "-") + " " + payload.timeSlot) : (payload.date || "-");
     var lines = ["[ID] " + (payload.uid || "-") + " / [DATETIME] " + dt, "[PLACE] " + (payload.place || "-") + " / [TARGET] " + (payload.targetTime || "-") + " / [OFFICIAL] " + (payload.officialTime || "-"), "[SUMMARY] " + summary, "[MEMO] " + (payload.memo || "-")];
     if (payload.analysisData) lines.push("---\n" + payload.analysisData);
