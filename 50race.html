@@ -125,14 +125,10 @@ function syB(l){
 function rows(){return (L.length||C)?L.concat(C?[C]:[]):[mk(1)];}
 function sty(i){
   var m={IM200:['Fly','Ba','Br','Fr'],IM400:['Fly','Fly','Ba','Ba','Br','Br','Fr','Fr']};
-  var arr=m[$('st').value];
-  return arr?arr[(i-1)%8]:$('st').value;
+  var arr=m[$('st').value];return arr?arr[(i-1)%8]:$('st').value;
 }
 function fl(t){
-  for(var i=0;i<L.length;i++){
-    var x=L[i];
-    if(x.s!=null&&x.e!=null&&t>=x.s-0.2&&t<=x.e+0.2)return x;
-  }
+  for(var i=0;i<L.length;i++){var x=L[i];if(x.s!=null&&x.e!=null&&t>=x.s-0.2&&t<=x.e+0.2)return x;}
   if(fin&&L.length)return t<L[0].s?L[0]:L[L.length-1];
   return al();
 }
@@ -149,14 +145,11 @@ function clrSel(){
   var els=document.querySelectorAll('.num-cell');
   for(var i=0;i<els.length;i++)els[i].classList.remove('active-cell');
 }
-document.addEventListener('pointerdown',function(e){
-  if((sel||edC)&&!e.target.closest('.num-cell,td input,.pd'))clrSel();
-});
+document.addEventListener('pointerdown',function(e){if((sel||edC)&&!e.target.closest('.num-cell,td input,.pd'))clrSel();});
 window.closeSum=function(){$('sumOv').style.display='none';};
 function resetAll(){
   L=[];C=null;fin=false;t0=null;
-  var ids=['tgM','tgS','ofM','ofS'];
-  for(var i=0;i<ids.length;i++)$(ids[i]).value='';
+  var ids=['tgM','tgS','ofM','ofS'];for(var i=0;i<ids.length;i++)$(ids[i]).value='';
   clrSel();up();
 }
 window.tapCell=function(idx,k){
@@ -168,9 +161,7 @@ window.tapCell=function(idx,k){
   }
   sel={idx:idx,k:k};edC=null;
   var els=document.querySelectorAll('.num-cell');
-  for(var i=0;i<els.length;i++){
-    els[i].classList.toggle('active-cell',els[i].dataset.idx===String(idx)&&els[i].dataset.k===k);
-  }
+  for(var i=0;i<els.length;i++)els[i].classList.toggle('active-cell',els[i].dataset.idx===String(idx)&&els[i].dataset.k===k);
   $('selInfo').textContent='選択中: ['+(idx+1)+'本目・'+kNames[k]+']（上ボタン再押し／もう一度タップで手入力）';
 };
 window.delRow=function(idx){
@@ -209,11 +200,10 @@ $('bs').onclick=function(){
   if(!hasVid&&fin)return;
   clrSel();
   if(!hasVid&&t0==null)t0=performance.now();
-  var cur=nowT(),l=fl(cur);if(!L.length&&!C)fin=false;l.s=cur;up();
+  if(!L.length&&!C){C=mk(1);fin=false;}
+  var cur=nowT(),l=fl(cur);l.s=cur;up();
 };
-$('bb').onclick=function(){
-  if(!apSel('b')){if(!hasVid&&fin)return;var cur=nowT(),l=fl(cur);if(l.s==null)l.s=cur;l.b=Math.max(0,cur-l.s);syB(l);up();}
-};
+$('bb').onclick=function(){if(!apSel('b')){if(!hasVid&&fin)return;var cur=nowT(),l=fl(cur);if(l.s==null)l.s=cur;l.b=Math.max(0,cur-l.s);syB(l);up();}};
 $('bm').onclick=function(){
   if(sel&&(sel.k==='m1'||sel.k==='m2'||sel.k==='m3')){apSel(sel.k);return;}
   if(!hasVid&&fin)return;
@@ -221,77 +211,42 @@ $('bm').onclick=function(){
   if(l.m1==null)l.m1=r;else if(l.m2==null)l.m2=r;else if(l.m3==null)l.m3=r;
   syB(l);up();
 };
-$('bk2').onclick=function(){
-  if(!apSel('cyc')){if(!hasVid&&fin)return;var cur=nowT(),l=fl(cur);if(l.s==null)l.s=cur;l.mc=null;l.st.push(cur);l.st.sort(function(a,b){return a-b;});up();}
-};
+$('bk2').onclick=function(){if(!apSel('cyc')){if(!hasVid&&fin)return;var cur=nowT(),l=fl(cur);if(l.s==null)l.s=cur;l.mc=null;l.st.push(cur);l.st.sort(function(a,b){return a-b;});up();}};
 $('bh').onclick=function(){
   if(sel&&sel.k==='cyc'){var l=getL(sel.idx);if(l){if(l.mc!=null)l.mc+=0.5;else l.h=!l.h;}clrSel();up();return;}
   if(!hasVid&&fin)return;var l=fl(nowT());l.h=!l.h;up();
 };
-$('bt').onclick=function(){
-  if(fin)return;clrSel();var cur=nowT(),l=al();if(l.s==null)l.s=cur;l.e=cur;L.push(l);C=mk(L.length+1);C.s=cur;up();
-};
-$('bg').onclick=function(){
-  if(!apSel('lt')&&!fin){var cur=nowT(),l=al();if(l.s==null)l.s=cur;l.e=cur;L.push(l);C=null;fin=true;up();}
-};
+$('bt').onclick=function(){if(fin)return;clrSel();var cur=nowT(),l=al();if(l.s==null)l.s=cur;l.e=cur;L.push(l);C=mk(L.length+1);C.s=cur;up();};
+$('bg').onclick=function(){if(!apSel('lt')&&!fin){var cur=nowT(),l=al();if(l.s==null)l.s=cur;l.e=cur;L.push(l);C=null;fin=true;up();}};
+function chkTm(t,lt){return t==null||t<0||(lt>0&&t>lt);}
+function mkCell(idx,k,val,step,err){
+  if(edC&&edC.idx===idx&&edC.k===k){
+    return '<input type="number" step="'+step+'" inputmode="decimal" data-idx="'+idx+'" data-k="'+k+'" class="active-cell '+(err?'err':'')+'" value="'+val+'" onkeydown="if(event.key===\'Enter\')this.blur()" onblur="ed('+idx+',\''+k+'\',this.value)">';
+  }
+  var ac=(sel&&sel.idx===idx&&sel.k===k)?'active-cell':'';
+  return '<div class="num-cell '+ac+' '+(err?'err':'')+'" data-idx="'+idx+'" data-k="'+k+'" onclick="tapCell('+idx+',\''+k+'\')">'+val+'</div>';
+}
 function buildData(){
   var list=rows(),ln=$('ln').value,stV=$('st').value,base=L.length?L:list,rt=0;
   for(var bi=0;bi<base.length;bi++)rt+=(base[bi].e!=null&&base[bi].s!=null)?base[bi].e-base[bi].s:0;
-  var ov=(+($('ofM').value||0)*60)+(+($('ofS').value||0));
-  var tg=(+($('tgM').value||0)*60)+(+($('tgS').value||0)),r=(ov>0&&rt>0)?ov/rt:1;
+  var ov=(+($('ofM').value||0)*60)+(+($('ofS').value||0)),tg=(+($('tgM').value||0)*60)+(+($('tgS').value||0)),r=(ov>0&&rt>0)?ov/rt:1;
   var cum=0,ms=[],csv=[],hasErr=false,html=[];
-
   for(var idx=0;idx<list.length;idx++){
     var l=list[idx],sn=sty(l.i),lt=(l.e!=null&&l.s!=null)?(l.e-l.s)*r:null;if(lt>0)cum+=lt;
     var b=l.b!=null?l.b*r:null,m1=l.m1!=null?l.m1*r:null,m2=l.m2!=null?l.m2*r:null,m3=l.m3!=null?l.m3*r:null;
     if(l.dm===15&&m1!=null)b=m1;if(l.dm===25&&m2!=null)b=m2;if(l.dm===45&&m3!=null)b=m3;
-
-    var cyc=l.mc!=null?l.mc:(l.st.length+(l.h?0.5:0));
-    var swT=(lt>0&&b!=null&&lt>b)?lt-b:null,swD=(l.dm!=null&&50>l.dm)?50-l.dm:null;
-    var sr=(cyc>0&&swT>0)?(cyc/swT)*60:null,sl=(cyc>0&&swD>0)?swD/cyc:null;
-    var sp=lt>0?50/lt:null,l5=(lt>0&&m3!=null&&lt>m3)?lt-m3:null;
-
+    var cyc=l.mc!=null?l.mc:(l.st.length+(l.h?0.5:0)),swT=(lt>0&&b!=null&&lt>b)?lt-b:null,swD=(l.dm!=null&&50>l.dm)?50-l.dm:null;
+    var sr=(cyc>0&&swT>0)?(cyc/swT)*60:null,sl=(cyc>0&&swD>0)?swD/cyc:null,sp=lt>0?50/lt:null,l5=(lt>0&&m3!=null&&lt>m3)?lt-m3:null;
     var any=lt!=null||b!=null||l.dm!=null||m1!=null||m2!=null||m3!=null||cyc>0;
-    function chk(t){return t==null||t<0||(lt>0&&t>lt);}
-    var eLt=any&&!(lt>0),eB=any&&chk(b),eCyc=any&&!(cyc>0);
-    var eDm=any&&(l.dm==null||l.dm<0||l.dm>=50||l.dm>(sn==='Br'?49.9:15));
-    var eM1=any&&(l.dm!==25&&l.dm!==45)&&(chk(m1)||(b!=null&&l.dm!=null&&((l.dm<15&&m1<b)||(l.dm>15&&m1>b))));
-    var eM2=any&&l.dm!==45&&(chk(m2)||(m1!=null&&(l.dm!==25&&l.dm!==45)&&m2<m1)||(b!=null&&l.dm!=null&&((l.dm<25&&m2<b)||(l.dm>25&&m2>b))));
-    var eM3=any&&(chk(m3)||(m2!=null&&l.dm!==45&&m3<m2)||(b!=null&&l.dm!=null&&l.dm<45&&m3<b));
+    var eLt=any&&!(lt>0),eB=any&&chkTm(b,lt),eCyc=any&&!(cyc>0),eDm=any&&(l.dm==null||l.dm<0||l.dm>=50||l.dm>(sn==='Br'?49.9:15));
+    var eM1=any&&(l.dm!==25&&l.dm!==45)&&(chkTm(m1,lt)||(b!=null&&l.dm!=null&&((l.dm<15&&m1<b)||(l.dm>15&&m1>b))));
+    var eM2=any&&l.dm!==45&&(chkTm(m2,lt)||(m1!=null&&(l.dm!==25&&l.dm!==45)&&m2<m1)||(b!=null&&l.dm!=null&&((l.dm<25&&m2<b)||(l.dm>25&&m2>b))));
+    var eM3=any&&(chkTm(m3,lt)||(m2!=null&&l.dm!==45&&m3<m2)||(b!=null&&l.dm!=null&&l.dm<45&&m3<b));
     if(eLt||eB||eDm||eM1||eM2||eM3||eCyc)hasErr=true;
-
     var sec=((l.i-1)*50)+'-'+(l.i*50)+'('+sn+')';
     ms.push({sn:sn,sec:sec,lt:lt>0?lt:null,sp:sp,sr:sr,sl:sl,dm:l.dm,b:b,m1:m1,m2:m2,m3:m3,l5:l5});
-    if(any){
-      csv.push([
-        '長水路',((l.i-1)*50)+'-'+(l.i*50)+'m',sn,
-        lt>0?lt.toFixed(2):'',b!=null?b.toFixed(2):'',l.dm!=null?l.dm:'',
-        m1!=null?m1.toFixed(2):'',m2!=null?m2.toFixed(2):'',m3!=null?m3.toFixed(2):'',
-        cyc||'',sr?sr.toFixed(1):'',sl?sl.toFixed(2):'',sp?sp.toFixed(2):''
-      ].join(','));
-    }
-    function cell(k,val,step,err){
-      if(edC&&edC.idx===idx&&edC.k===k){
-        return '<input type="number" step="'+step+'" inputmode="decimal" data-idx="'+idx+'" data-k="'+k+'" class="active-cell '+(err?'err':'')+'" value="'+val+'" onkeydown="if(event.key===\'Enter\')this.blur()" onblur="ed('+idx+',\''+k+'\',this.value)">';
-      }
-      var ac=(sel&&sel.idx===idx&&sel.k===k)?'active-cell':'';
-      return '<div class="num-cell '+ac+' '+(err?'err':'')+'" data-idx="'+idx+'" data-k="'+k+'" onclick="tapCell('+idx+',\''+k+'\')">'+val+'</div>';
-    }
-    html.push(
-      '<tr><td><button type="button" class="del" onclick="delRow('+idx+')">×</button>'+sec+'</td>'
-      +'<td>'+cell('lt',lt!=null?lt.toFixed(2):'','0.01',eLt)+'<span class="unit">s</span></td>'
-      +'<td>'+(lt>0?fmt(cum):'-')+'</td>'
-      +'<td>'+cell('b',b!=null?b.toFixed(2):'','0.01',eB)+'<span class="unit">s</span></td>'
-      +'<td>'+cell('dm',l.dm!=null?l.dm:'','0.1',eDm)+'<span class="unit">m</span></td>'
-      +'<td>'+cell('m1',m1!=null?m1.toFixed(2):'','0.01',eM1)+'<span class="unit">s</span></td>'
-      +'<td>'+cell('m2',m2!=null?m2.toFixed(2):'','0.01',eM2)+'<span class="unit">s</span></td>'
-      +'<td>'+cell('m3',m3!=null?m3.toFixed(2):'','0.01',eM3)+'<span class="unit">s</span></td>'
-      +'<td>'+(l5!=null?l5.toFixed(2)+'s':'-')+'</td>'
-      +'<td>'+cell('cyc',cyc||'','0.5',eCyc)+'<span class="unit">周</span></td>'
-      +'<td>'+(sr?sr.toFixed(1)+'回/分':'-')+'</td>'
-      +'<td>'+(sl?sl.toFixed(2)+'m':'-')+'</td>'
-      +'<td>'+(sp?sp.toFixed(2)+'m/s':'-')+'</td></tr>'
-    );
+    if(any)csv.push(['長水路',((l.i-1)*50)+'-'+(l.i*50)+'m',sn,lt>0?lt.toFixed(2):'',b!=null?b.toFixed(2):'',l.dm!=null?l.dm:'',m1!=null?m1.toFixed(2):'',m2!=null?m2.toFixed(2):'',m3!=null?m3.toFixed(2):'',cyc||'',sr?sr.toFixed(1):'',sl?sl.toFixed(2):'',sp?sp.toFixed(2):''].join(','));
+    html.push('<tr><td><button type="button" class="del" onclick="delRow('+idx+')">×</button>'+sec+'</td><td>'+mkCell(idx,'lt',lt!=null?lt.toFixed(2):'','0.01',eLt)+'<span class="unit">s</span></td><td>'+(lt>0?fmt(cum):'-')+'</td><td>'+mkCell(idx,'b',b!=null?b.toFixed(2):'','0.01',eB)+'<span class="unit">s</span></td><td>'+mkCell(idx,'dm',l.dm!=null?l.dm:'','0.1',eDm)+'<span class="unit">m</span></td><td>'+mkCell(idx,'m1',m1!=null?m1.toFixed(2):'','0.01',eM1)+'<span class="unit">s</span></td><td>'+mkCell(idx,'m2',m2!=null?m2.toFixed(2):'','0.01',eM2)+'<span class="unit">s</span></td><td>'+mkCell(idx,'m3',m3!=null?m3.toFixed(2):'','0.01',eM3)+'<span class="unit">s</span></td><td>'+(l5!=null?l5.toFixed(2)+'s':'-')+'</td><td>'+mkCell(idx,'cyc',cyc||'','0.5',eCyc)+'<span class="unit">周</span></td><td>'+(sr?sr.toFixed(1)+'回/分':'-')+'</td><td>'+(sl?sl.toFixed(2)+'m':'-')+'</td><td>'+(sp?sp.toFixed(2)+'m/s':'-')+'</td></tr>');
   }
   var f=[],vl=[],stMap={IM200:'200IM',IM400:'400IM'},stL=stMap[stV]||stV;
   for(var mi=0;mi<ms.length;mi++)if(ms[mi].lt!=null)vl.push(ms[mi]);
@@ -301,81 +256,34 @@ function buildData(){
       var mid=Math.floor(vl.length/2),h1=0,h2=0;
       for(var hi=0;hi<mid;hi++)h1+=vl[hi].lt;
       for(var hj=mid;hj<vl.length;hj++)h2+=vl[hj].lt;
-      var hdf=h2-h1;
-      hfStr='｜前半 '+fmt(h1)+' / 後半 '+fmt(h2)+'（差 '+(hdf>=0?'+':'')+hdf.toFixed(2)+'s）';
+      var hdf=h2-h1;hfStr='｜前半 '+fmt(h1)+' / 後半 '+fmt(h2)+'（差 '+(hdf>=0?'+':'')+hdf.toFixed(2)+'s）';
     }
-    var tgStr=tg>0?'（目標差 '+((cum-tg)>=0?'+':'')+(cum-tg).toFixed(2)+'s）':'';
-    f.push('【長水路 '+(vl.length*50)+'m '+stL+(ln?'('+ln+')':'')+' 解析】'+fmt(cum)+ofTag+hfStr+tgStr);
+    f.push('【長水路 '+(vl.length*50)+'m '+stL+(ln?'('+ln+')':'')+' 解析】'+fmt(cum)+ofTag+hfStr+(tg>0?'（目標差 '+((cum-tg)>=0?'+':'')+(cum-tg).toFixed(2)+'s）':''));
     var srSum=0,srCnt=0,slSum=0,slCnt=0;
-    for(var vi=0;vi<vl.length;vi++){
-      if(vl[vi].sr!=null){srSum+=vl[vi].sr;srCnt++;}
-      if(vl[vi].sl!=null){slSum+=vl[vi].sl;slCnt++;}
-    }
-    var avgSr=srCnt?(srSum/srCnt).toFixed(1):'-';
-    var avgSl=slCnt?(slSum/slCnt).toFixed(2)+'m':'-';
-    var avgSp=((vl.length*50)/cum).toFixed(2)+' m/s';
-    f.push('全体平均：SR '+avgSr+' / SL '+avgSl+' / '+avgSp);
+    for(var vi=0;vi<vl.length;vi++){if(vl[vi].sr!=null){srSum+=vl[vi].sr;srCnt++;}if(vl[vi].sl!=null){slSum+=vl[vi].sl;slCnt++;}}
+    f.push('全体平均：SR '+(srCnt?(srSum/srCnt).toFixed(1):'-')+' / SL '+(slCnt?(slSum/slCnt).toFixed(2)+'m':'-')+' / '+((vl.length*50)/cum).toFixed(2)+' m/s');
   }
-  var prevLt=null;
+  var prevLt=null,pr=null;
+  function seg(lbl,d,t,w,ind){var s=d/t,df=pr!=null?'｜'+((s-pr)>=0?'+':'')+(s-pr).toFixed(2)+' m/s':'';pr=s;f.push((ind||'・')+lbl+'：'+t.toFixed(2)+'s（'+s.toFixed(2)+' m/s'+(w?'｜水中':df)+'）');}
   for(var k=0;k<ms.length;k++){
     var m=ms[k];if(m.lt==null)continue;
-    var lapDf='';
-    if(prevLt!=null){
-      var dLt=m.lt-prevLt;
-      lapDf=(dLt>=0?'+':'')+dLt.toFixed(2)+'s｜';
-    }
-    prevLt=m.lt;
+    var lapDf=prevLt!=null?((m.lt-prevLt>=0?'+':'')+(m.lt-prevLt).toFixed(2)+'s｜'):'';prevLt=m.lt;pr=null;
     f.push('\n■ '+m.sec+'：'+m.lt.toFixed(2)+'s（'+lapDf+m.sp.toFixed(2)+' m/s）｜'+(m.sr?'SR '+m.sr.toFixed(1):'SR -')+' / '+(m.sl?'SL '+m.sl.toFixed(2)+'m':'SL -'));
-    var dm=m.dm,b=m.b,m1=m.m1,m2=m.m2,m3=m.m3,l5=m.l5,pr=null;
-    function seg(lbl,d,t,w,ind){
-      var s=d/t,df=pr!=null?'｜'+((s-pr)>=0?'+':'')+(s-pr).toFixed(2)+' m/s':'';
-      pr=s;f.push((ind||'・')+lbl+'：'+t.toFixed(2)+'s（'+s.toFixed(2)+' m/s'+(w?'｜水中':df)+'）');
-    }
+    var dm=m.dm,b=m.b,m1=m.m1,m2=m.m2,m3=m.m3,l5=m.l5;
     if(dm===45&&m3>0)seg('0-45m ',45,m3,true);
     else if(dm===25&&m2>0){seg('0-25m ',25,m2,true);if(m3>m2)seg('25-45m',20,m3-m2);}
-    else if(dm===15&&m1>0){
-      seg('0-15m ',15,m1,true);
-      if(m2>m1)seg('15-25m',10,m2-m1);
-      if(m3>m2)seg('25-45m',20,m3-m2);
-    }else if(dm>25&&dm<45&&b>0){
-      if(m1>0)f.push('・0-15m ：'+m1.toFixed(2)+'s（'+(15/m1).toFixed(2)+' m/s）');
-      if(m2>0)f.push('・0-25m ：'+m2.toFixed(2)+'s（'+(25/m2).toFixed(2)+' m/s）');
-      seg('0-'+dm+'m ',dm,b,true);if(m3>b)seg(dm+'-45m',45-dm,m3-b);
-    }else if(dm>15&&dm<25&&b>0){
-      if(m1>0)f.push('・0-15m ：'+m1.toFixed(2)+'s（'+(15/m1).toFixed(2)+' m/s）');
-      seg('0-'+dm+'m ',dm,b,true);if(m2>b)seg(dm+'-25m',25-dm,m2-b);
-      if(m3>m2)seg('25-45m',20,m3-m2);
-    }else{
-      var h1=m1>0;if(h1)f.push('・0-15m ：'+m1.toFixed(2)+'s（'+(15/m1).toFixed(2)+' m/s）');
-      if(b>0&&dm!=null){
-        seg('0-'+dm+'m ',dm,b,true,h1?'　└ ':'・');
-        if(h1&&dm<15&&m1>b)seg(dm+'-15m',15-dm,m1-b,false,'　└ ');
-      }
-      if(h1&&m2>m1)seg('15-25m',10,m2-m1);
-      if(m2>0&&m3>m2)seg('25-45m',20,m3-m2);
-    }
+    else if(dm===15&&m1>0){seg('0-15m ',15,m1,true);if(m2>m1)seg('15-25m',10,m2-m1);if(m3>m2)seg('25-45m',20,m3-m2);}
+    else if(dm>25&&dm<45&&b>0){if(m1>0)f.push('・0-15m ：'+m1.toFixed(2)+'s（'+(15/m1).toFixed(2)+' m/s）');if(m2>0)f.push('・0-25m ：'+m2.toFixed(2)+'s（'+(25/m2).toFixed(2)+' m/s）');seg('0-'+dm+'m ',dm,b,true);if(m3>b)seg(dm+'-45m',45-dm,m3-b);}
+    else if(dm>15&&dm<25&&b>0){if(m1>0)f.push('・0-15m ：'+m1.toFixed(2)+'s（'+(15/m1).toFixed(2)+' m/s）');seg('0-'+dm+'m ',dm,b,true);if(m2>b)seg(dm+'-25m',25-dm,m2-b);if(m3>m2)seg('25-45m',20,m3-m2);}
+    else{var h1=m1>0;if(h1)f.push('・0-15m ：'+m1.toFixed(2)+'s（'+(15/m1).toFixed(2)+' m/s）');if(b>0&&dm!=null){seg('0-'+dm+'m ',dm,b,true,h1?'　└ ':'・');if(h1&&dm<15&&m1>b)seg(dm+'-15m',15-dm,m1-b,false,'　└ ');}if(h1&&m2>m1)seg('15-25m',10,m2-m1);if(m2>0&&m3>m2)seg('25-45m',20,m3-m2);}
     if(l5!=null)seg('45-50m',5,l5);
   }
   return {stV:stV,ln:ln,vl:vl,hasErr:hasErr,html:html.join(''),full:f.join('\n'),csv:csv.join('\n')};
 }
-function up(){
-  var d=buildData();$('tb').innerHTML=d.html;
-  $('rep').textContent=d.full||'計測待機中';
-  requestAnimationFrame(updArr);
-}
+function up(){var d=buildData();$('tb').innerHTML=d.html;$('rep').textContent=d.full||'計測待機中';requestAnimationFrame(updArr);}
 window.OctAnalyzePage={
-  refresh:up,resetAll:resetAll,
-  showModal:function(t){$('sumText').textContent=t;$('sumOv').style.display='flex';},
-  getExportData:function(o){
-    var d=buildData();if(!d.full)return null;
-    var memo=(o&&o.memo)?o.memo:'（未入力）';
-    var out=d.full+'\n\n【自分の気づき】\n'+memo+'\n\n【蓄積データ】\n'+d.csv+'\n\n--- octagon system / RewritEx — analyze_race 50m';
-    return {
-      distance:'長水路'+(d.vl.length*50)+'m',stroke:d.stV,lane:d.ln,
-      csv:d.csv,summaryText:d.full,hintText:'',hasErr:d.hasErr,
-      modalText:out,copyText:out
-    };
-  }
+  refresh:up,resetAll:resetAll,showModal:function(t){$('sumText').textContent=t;$('sumOv').style.display='flex';},
+  getExportData:function(o){var d=buildData();if(!d.full)return null;var out=d.full+'\n\n【自分の気づき】\n'+((o&&o.memo)?o.memo:'（未入力）')+'\n\n【蓄積データ】\n'+d.csv+'\n\n--- octagon system / RewritEx — analyze_race 50m';return {distance:'長水路'+(d.vl.length*50)+'m',stroke:d.stV,lane:d.ln,csv:d.csv,summaryText:d.full,hintText:'',hasErr:d.hasErr,modalText:out,copyText:out};}
 };
 up();
 </script>
