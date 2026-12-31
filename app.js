@@ -269,9 +269,7 @@
         if (plan === "free" && url === "15sprint.html" && getFreeRemain() <= 0) { alert("今月の体験枠（3回）を使い切りました。来月1日にリセットされます。"); return; }
         btn.classList.remove("is-blink");
         btn.classList.add("is-lit");
-        setTimeout(function () {
-          window.OctIntro.playOctoLoad(true, function () { location.href = url; });
-        }, 180);
+        setTimeout(function () { location.href = url; }, 120);
       };
     })(tCmds[i]);
   }
