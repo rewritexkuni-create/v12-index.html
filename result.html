@@ -327,14 +327,15 @@
     else { currentShareBlob = null; cb(); }
   }
 
-  function render() {
+    function render() {
     var activeId = (window.OctCommon && window.OctCommon.getActiveId) ? window.OctCommon.getActiveId() : (lsGet("oct_active_id_v1") || "OCT-0001");
     var plan = (window.OctCommon && window.OctCommon.getPlan) ? window.OctCommon.getPlan() : "free";
     var isMaster = plan === "master" || activeId.indexOf("OCTM") === 0;
     var cmpTab = $("cmpTab");
     if (cmpTab) {
-      if (plan === "performance" || isMaster) { cmpTab.classList.remove("is-off"); cmpTab.removeAttribute("aria-disabled"); cmpTab.textContent = "グラフ比較"; }
-      else { cmpTab.classList.add("is-off"); cmpTab.setAttribute("aria-disabled", "true"); cmpTab.textContent = "グラフ比較 🔒"; }
+      cmpTab.classList.add("is-off");
+      cmpTab.setAttribute("aria-disabled", "true");
+      cmpTab.textContent = "グラフ比較 🔒";
     }
     $("idNote").textContent = "対象ID：" + activeId;
 
