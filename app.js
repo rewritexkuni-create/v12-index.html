@@ -1,4 +1,4 @@
-/* octagon system / RewritEx — analyze_race v1.3 (app.js) */
+/* octagon system / RewritEx — analyze_race v1.3 (app.js - 前半) */
 (function () {
   "use strict";
   function $(id) { return document.getElementById(id); }
@@ -109,9 +109,15 @@
     if (plan === "lite") {
       var remVal = acc.lite_remaining != null ? acc.lite_remaining : (data.remain != null ? data.remain : 7);
       lsSet(K.REM, String(remVal));
+    } else if (plan === "free" && acc.lite_remaining != null) {
+      var d = new Date();
+      var mm = String(d.getMonth() + 1);
+      if (mm.length < 2) mm = "0" + mm;
+      lsSet(K.FREE_YM, d.getFullYear() + "-" + mm);
+      lsSet(K.FREE_CNT, String(acc.lite_remaining));
     }
   }
-
+  /* app.js - 後半 */
   function showTop() {
     $("loadOv").classList.add("hidden");
     $("logoWrap").classList.add("hidden");
@@ -188,13 +194,29 @@
     var email = $("regEmail").value.replace(/^\s+|\s+$/g, "");
     var pass = $("regPass").value;
     if (!name || !email || !pass) { alert("お名前・メールアドレス・合言葉をすべて入力してください。"); return; }
-    saveAccount({ name: name, email: email, plan: "free" });
-    window.OctIntro.playOctoLoad(false, function () {
-      $("loadOv").classList.add("hidden");
-      var hideIds = ["menuTop", "panCont", "panFirst"];
-      for (var i = 0; i < hideIds.length; i++) $(hideIds[i]).classList.add("hidden");
-      $("doneInfo").innerHTML = "お名前：" + name + " 様<br>選手ID：" + (lsGet(K.ID) || "OCT-0001") + "<br>体験枠：15m計測（今月あと" + getFreeRemain() + "回）";
-      $("panDone").classList.remove("hidden");
+
+    $("btnFirstGo").disabled = true;
+    sha256(pass).then(function (hash) {
+      return fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "register_free", name: name, email: email, pass_hash: hash })
+      });
+    }).then(function (res) { return res.json(); }).then(function (data) {
+      $("btnFirstGo").disabled = false;
+      if (!data || !data.ok) { alert((data && data.message) ? data.message : "体験登録に失敗しました。"); return; }
+      data.email = email;
+      saveAccount(data);
+      window.OctIntro.playOctoLoad(false, function () {
+        $("loadOv").classList.add("hidden");
+        var hideIds = ["menuTop", "panCont", "panFirst"];
+        for (var i = 0; i < hideIds.length; i++) $(hideIds[i]).classList.add("hidden");
+        $("doneInfo").innerHTML = "お名前：" + name + " 様<br>選手ID：" + (lsGet(K.ID) || "OCT-0001") + "<br>体験枠：15m計測（今月あと" + getFreeRemain() + "回）";
+        $("panDone").classList.remove("hidden");
+      });
+    }).catch(function () {
+      $("btnFirstGo").disabled = false;
+      alert("通信エラーが発生しました。電波の良い場所で再度お試しください。");
     });
   };
   $("btnToQuest").onclick = showTop;
