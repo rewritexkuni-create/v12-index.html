@@ -211,7 +211,7 @@
     box.id = "octNextActions";
     box.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-top:4px;";
     box.innerHTML =
-      '<button type="button" class="btn-3d is-primary" id="octGoSync" style="width:100%">▶ 感覚の同期を記録する</button>' +
+      '<button type="button" class="btn-3d is-primary" id="octGoSync" style="width:100%">▶ 感覚を記録する</button>' +
       '<button type="button" class="btn-3d" id="octGoResult" style="width:100%">▶ 履歴とグラフへ移動</button>' +
       '<button type="button" class="btn-3d" id="octGoContinue" style="width:100%">解析を続ける</button>';
     mdl.appendChild(box);
