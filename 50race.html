@@ -293,6 +293,44 @@ function buildData(){
       +'<td>'+(sp?sp.toFixed(2)+'m/s':'-')+'</td></tr>'
     );
   }
+  var f=[],vl=[],stMap={IM200:'200IM',IM400:'400IM'},stL=stMap[stV]||stV;
+  for(var mi=0;mi<ms.length;mi++)if(ms[mi].lt!=null)vl.push(ms[mi]);
+  if(vl.length){
+    var ofTag=ov>0?'（公式）':'',hfStr='';
+    if(vl.length>=2){
+      var mid=Math.floor(vl.length/2),h1=0,h2=0;
+      for(var hi=0;hi<mid;hi++)h1+=vl[hi].lt;
+      for(var hj=mid;hj<vl.length;hj++)h2+=vl[hj].lt;
+      var hdf=h2-h1;
+      hfStr='｜前半 '+fmt(h1)+' / 後半 '+fmt(h2)+'（差 '+(hdf>=0?'+':'')+hdf.toFixed(2)+'s）';
+    }
+    var tgStr=tg>0?'（目標差 '+((cum-tg)>=0?'+':'')+(cum-tg).toFixed(2)+'s）':'';
+    f.push('【長水路 '+(vl.length*50)+'m '+stL+(ln?'('+ln+')':'')+' 解析】'+fmt(cum)+ofTag+hfStr+tgStr);
+    var srSum=0,srCnt=0,slSum=0,slCnt=0;
+    for(var vi=0;vi<vl.length;vi++){
+      if(vl[vi].sr!=null){srSum+=vl[vi].sr;srCnt++;}
+      if(vl[vi].sl!=null){slSum+=vl[vi].sl;slCnt++;}
+    }
+    var avgSr=srCnt?(srSum/srCnt).toFixed(1):'-';
+    var avgSl=slCnt?(slSum/slCnt).toFixed(2)+'m':'-';
+    var avgSp=((vl.length*50)/cum).toFixed(2)+' m/s';
+    f.push('全体平均：SR '+avgSr+' / SL '+avgSl+' / '+avgSp);
+  }
+  var prevLt=null;
+  for(var k=0;k<ms.length;k++){
+    var m=ms[k];if(m.lt==null)continue;
+    var lapDf='';
+    if(prevLt!=null){
+      var dLt=m.lt-prevLt;
+      lapDf=(dLt>=0?'+':'')+dLt.toFixed(2)+'s｜';
+    }
+    prevLt=m.lt;
+    f.push('\n■ '+m.sec+'：'+m.lt.toFixed(2)+'s（'+lapDf+m.sp.toFixed(2)+' m/s）｜'+(m.sr?'SR '+m.sr.toFixed(1):'SR -')+' / '+(m.sl?'SL '+m.sl.toFixed(2)+'m':'SL -'));
+    var dm=m.dm,b=m.b,m1=m.m1,m2=m.m2,m3=m.m3,l5=m.l5,pr=null;
+    function seg(lbl,d,t,w,ind){
+      var s=d/t,df=pr!=null?'｜'+((s-pr)>=0?'+':'')+(s-pr).toFixed(2)+' m/s':'';
+      pr=s;f.push((ind||'・')+lbl+'：'+t.toFixed(2)+'s（'+s.toFixed(2)+' m/s'+(w?'｜水中':df)+'）');
+    }
     if(dm===45&&m3>0)seg('0-45m ',45,m3,true);
     else if(dm===25&&m2>0){seg('0-25m ',25,m2,true);if(m3>m2)seg('25-45m',20,m3-m2);}
     else if(dm===15&&m1>0){
