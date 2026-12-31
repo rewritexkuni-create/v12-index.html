@@ -177,7 +177,60 @@
       })
     }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, logs: [] }; });
   }
-  /* common.js - 後半 */
+    /* common.js - 後半（次アクション導線＆GAS項目完全同期版） */
+  function injectNextActions() {
+    var sumText = document.getElementById("sumText");
+    if (!sumText || !sumText.parentNode) return;
+    var mdl = sumText.parentNode;
+
+    var oldBox = document.getElementById("octNextActions");
+    if (oldBox) oldBox.parentNode.removeChild(oldBox);
+
+    // 既存の「閉じる」ボタンを探して取得
+    var btns = mdl.querySelectorAll("button");
+    var closeBtn = null;
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].textContent.indexOf("閉じる") >= 0 || btns[i].textContent.indexOf("解析を続ける") >= 0) {
+        closeBtn = btns[i];
+      }
+    }
+
+    // 体験枠（Free）の場合は従来の「閉じる」のみ
+    if (isFreePlan()) {
+      if (closeBtn) {
+        closeBtn.style.display = "";
+        closeBtn.textContent = "閉じる";
+      }
+      return;
+    }
+
+    // 本登録（Lite / Standard）の場合は3つの次アクションボタンを表示
+    if (closeBtn) closeBtn.style.display = "none";
+
+    var box = document.createElement("div");
+    box.id = "octNextActions";
+    box.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-top:4px;";
+    box.innerHTML =
+      '<button type="button" class="btn-3d is-primary" id="octGoSync" style="width:100%">▶ 感覚の同期を記録する</button>' +
+      '<button type="button" class="btn-3d" id="octGoResult" style="width:100%">▶ 履歴とグラフへ移動</button>' +
+      '<button type="button" class="btn-3d" id="octGoContinue" style="width:100%">解析を続ける</button>';
+    mdl.appendChild(box);
+
+    document.getElementById("octGoSync").onclick = function () {
+      location.href = "syncnote.html";
+    };
+    document.getElementById("octGoResult").onclick = function () {
+      location.href = "result.html";
+    };
+    document.getElementById("octGoContinue").onclick = function () {
+      if (window.closeSum) window.closeSum();
+      else {
+        var ov = document.getElementById("sumOv");
+        if (ov) ov.style.display = "none";
+      }
+    };
+  }
+
   function renderFooter() {
     var el = document.getElementById("octCommonFooter");
     if (!el) return;
@@ -198,6 +251,13 @@
     var memo = document.getElementById("octMemo");
     var timer = null;
 
+    function openResultModal(modalText) {
+      if (window.OctAnalyzePage && window.OctAnalyzePage.showModal) {
+        window.OctAnalyzePage.showModal(modalText);
+      }
+      injectNextActions();
+    }
+
     function finishLocalSave(pageData, memoText, serverLogId, serverCreatedAt) {
       var nowIso = serverCreatedAt || new Date().toISOString();
       var entry = copyObj({
@@ -215,9 +275,7 @@
         navigator.clipboard.writeText(pageData.copyText).catch(function () {});
       }
 
-      if (window.OctAnalyzePage && window.OctAnalyzePage.showModal) {
-        window.OctAnalyzePage.showModal(pageData.modalText);
-      }
+      openResultModal(pageData.modalText);
 
       saveBtn.disabled = false;
       saveBtn.classList.add("is-success");
@@ -252,9 +310,7 @@
         if (!confirm("体験枠を1回消費してまとめますか？（今月残" + fCnt + "回 → " + nextF + "回）")) return;
         lsSet(K.FREE_CNT, String(nextF));
         document.getElementById("octRem").textContent = getRemainText();
-        if (window.OctAnalyzePage && window.OctAnalyzePage.showModal) {
-          window.OctAnalyzePage.showModal(pageData.modalText);
-        }
+        openResultModal(pageData.modalText);
         saveBtn.classList.add("is-success");
         saveBtn.textContent = "まとめました";
         clearTimeout(timer);
@@ -286,16 +342,19 @@
       saveBtn.disabled = true;
       saveBtn.textContent = "保存中...";
 
+      var metaObj = pageData.metaInfo || {};
+      if (pageData.lane && !metaObj.lane) metaObj.lane = pageData.lane;
+
       var payload = {
         action: "save_analysis",
         tx_token: generateTxToken(),
         account_id: auth.account_id,
         swimmer_id: swimmerId,
-        tool_type: pageData.toolType || getToolType(),
+        tool_type: pageData.distance || pageData.toolType || getToolType(),
         stroke: pageData.stroke || "",
-        meta_info: pageData.metaInfo || {},
+        meta_info: metaObj,
         summary_text: pageData.summaryText || pageData.modalText || "",
-        csv_data: pageData.csvText || pageData.copyText || "",
+        csv_data: pageData.csv || pageData.csvText || "",
         step2_data: memoText ? JSON.stringify({ memo: memoText }) : ""
       };
 
